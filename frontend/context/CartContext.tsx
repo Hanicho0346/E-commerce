@@ -1,170 +1,133 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
-import type { Product } from "@/data/products";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { sumMoney } from "@/lib/format";
 
-export interface CartItem {
-  product: Product;
-  quantity: number;
+/**
+ * Guest-friendly cart kept in localStorage. Prices here are for display only;
+ * the server recalculates every price and checks stock at checkout.
+ */
+export interface CartLine {
+  productId: number;
+  slug: string;
+  title: string;
+  image: string;
+  price: string;
+  variantId: number;
   size: string;
+  color: string;
+  quantity: number;
 }
 
-interface CartContextType {
-  items: CartItem[];
+export const MAX_QTY = 20;
+const CART_KEY = "tl_cart_v2";
+const WISHLIST_KEY = "tl_wishlist_v2";
+
+interface CartContextValue {
+  items: CartLine[];
+  hydrated: boolean;
   isOpen: boolean;
-
-  addItem: (product: Product, size: string, quantity?: number) => void;
-  removeItem: (productId: string, size: string) => void;
-  updateQuantity: (productId: string, size: string, quantity: number) => void;
-  clearCart: () => void;
-
-  toggleCart: () => void;
-  closeCart: () => void;
-  openCart: () => void;
-
   totalItems: number;
   subtotal: number;
-
+  addItem: (line: Omit<CartLine, "quantity">, quantity?: number) => void;
+  updateQuantity: (variantId: number, productId: number, quantity: number) => void;
+  removeItem: (variantId: number, productId: number) => void;
+  clearCart: () => void;
+  openCart: () => void;
+  closeCart: () => void;
   wishlist: string[];
-  toggleWishlist: (productId: string) => void;
+  toggleWishlist: (slug: string) => void;
 }
 
-const CartContext = createContext<CartContextType | undefined>(undefined);
+const CartContext = createContext<CartContextValue | undefined>(undefined);
 
-export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+function readStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [isOpen, setIsOpen] = useState(false);
+const same = (a: { variantId: number; productId: number }, variantId: number, productId: number) =>
+  a.variantId === variantId && a.productId === productId;
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [items, setItems] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
-
+  const [hydrated, setHydrated] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    const savedCart = localStorage.getItem("cart");
-    const savedWishlist = localStorage.getItem("wishlist");
-
-    if (savedCart) setItems(JSON.parse(savedCart));
-    if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
+    // Hydrate after mount so server and client render the same HTML first.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setItems(readStorage<CartLine[]>(CART_KEY, []).filter((l) => l && typeof l.variantId === "number"));
+    setWishlist(readStorage<string[]>(WISHLIST_KEY, []));
+    setHydrated(true);
   }, []);
 
+  useEffect(() => {
+    if (hydrated) localStorage.setItem(CART_KEY, JSON.stringify(items));
+  }, [items, hydrated]);
 
   useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(items));
-  }, [items]);
+    if (hydrated) localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlist));
+  }, [wishlist, hydrated]);
 
-  useEffect(() => {
-    localStorage.setItem("wishlist", JSON.stringify(wishlist));
-  }, [wishlist]);
-
-  /* ---------------- ADD ITEM ---------------- */
-
-  const addItem = useCallback((product: Product, size: string, quantity = 1) => {
+  const addItem = useCallback((line: Omit<CartLine, "quantity">, quantity = 1) => {
     setItems((prev) => {
-      const existing = prev.find(
-        (i) => i.product.id === product.id && i.size === size
-      );
-
+      const existing = prev.find((i) => same(i, line.variantId, line.productId));
       if (existing) {
         return prev.map((i) =>
-          i.product.id === product.id && i.size === size
-            ? { ...i, quantity: i.quantity + quantity }
-            : i
+          same(i, line.variantId, line.productId) ? { ...i, quantity: Math.min(MAX_QTY, i.quantity + quantity) } : i,
         );
       }
-
-      return [...prev, { product, quantity, size }];
+      return [...prev, { ...line, quantity: Math.min(MAX_QTY, quantity) }];
     });
-
     setIsOpen(true);
   }, []);
 
-  /* ---------------- REMOVE ITEM ---------------- */
+  const removeItem = useCallback((variantId: number, productId: number) => {
+    setItems((prev) => prev.filter((i) => !same(i, variantId, productId)));
+  }, []);
 
-  const removeItem = useCallback((productId: string, size: string) => {
+  const updateQuantity = useCallback((variantId: number, productId: number, quantity: number) => {
     setItems((prev) =>
-      prev.filter((i) => !(i.product.id === productId && i.size === size))
+      quantity <= 0
+        ? prev.filter((i) => !same(i, variantId, productId))
+        : prev.map((i) => (same(i, variantId, productId) ? { ...i, quantity: Math.min(MAX_QTY, quantity) } : i)),
     );
   }, []);
 
-  /* ---------------- UPDATE QUANTITY ---------------- */
-
-  const updateQuantity = useCallback(
-    (productId: string, size: string, quantity: number) => {
-
-      if (quantity <= 0) {
-        removeItem(productId, size);
-        return;
-      }
-
-      setItems((prev) =>
-        prev.map((i) =>
-          i.product.id === productId && i.size === size
-            ? { ...i, quantity }
-            : i
-        )
-      );
-    },
-    [removeItem]
-  );
-
-  /* ---------------- CLEAR CART ---------------- */
-
-  const clearCart = () => {
-    setItems([]);
-  };
-
-  /* ---------------- TOTALS ---------------- */
-
-  const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
-
-  const subtotal = items.reduce(
-    (sum, i) => sum + i.product.price * i.quantity,
-    0
-  );
-
-  /* ---------------- WISHLIST ---------------- */
-
-  const toggleWishlist = useCallback((productId: string) => {
-    setWishlist((prev) =>
-      prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId]
-    );
+  const toggleWishlist = useCallback((slug: string) => {
+    setWishlist((prev) => (prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]));
   }, []);
 
-  return (
-    <CartContext.Provider
-      value={{
-        items,
-        isOpen,
-        addItem,
-        removeItem,
-        updateQuantity,
-        clearCart,
-
-        toggleCart: () => setIsOpen((v) => !v),
-        closeCart: () => setIsOpen(false),
-        openCart: () => setIsOpen(true),
-
-        totalItems,
-        subtotal,
-
-        wishlist,
-        toggleWishlist,
-      }}
-    >
-      {children}
-    </CartContext.Provider>
+  const value = useMemo<CartContextValue>(
+    () => ({
+      items,
+      hydrated,
+      isOpen,
+      totalItems: items.reduce((n, i) => n + i.quantity, 0),
+      subtotal: sumMoney(items.map((i) => Number(i.price) * i.quantity)),
+      addItem,
+      updateQuantity,
+      removeItem,
+      clearCart: () => setItems([]),
+      openCart: () => setIsOpen(true),
+      closeCart: () => setIsOpen(false),
+      wishlist,
+      toggleWishlist,
+    }),
+    [items, hydrated, isOpen, addItem, updateQuantity, removeItem, wishlist, toggleWishlist],
   );
-};
 
-/* ---------------- HOOK ---------------- */
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+}
 
-export const useCart = () => {
+export function useCart() {
   const ctx = useContext(CartContext);
-
-  if (!ctx) {
-    throw new Error("useCart must be used inside CartProvider");
-  }
-
+  if (!ctx) throw new Error("useCart must be used inside CartProvider");
   return ctx;
-};
+}

@@ -1,180 +1,151 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
+import { ArrowRight, BadgeDollarSign, Brush, Printer } from "lucide-react";
 import Image from "next/image";
-import { ArrowRight, Truck, Leaf, Sparkles, Star, Quote } from "lucide-react";
-
+import Link from "next/link";
 import heroImage from "@/assets/hero-model.jpg";
-import hero2 from "@/assets/product-lavender-tee.jpg";
-import hero3 from "@/assets/product-rose-tee.jpg";
-import hero4 from "@/assets/product-sage-tee.jpg";
-import collectionBasics from "@/assets/collection-basics.jpg";
-import collectionGraphic from "@/assets/collection-graphic.jpg";
-import collectionLimited from "@/assets/collection-limited.jpg";
-
-import { products } from "@/data/products";
 import ProductCard from "@/components/productcard";
+import { ErrorState, ProductGridSkeleton, Skeleton } from "@/components/states";
+import { useDesigners, useProducts } from "@/lib/queries";
 
-// Hero slides data
-const heroSlides = [
-  { image: heroImage, subtitle: "Spring 2026 Collection", title: "Effortless", accent: "Elegance", desc: "Premium t-shirts crafted for the modern woman. Designed with intention, made with care." },
-  { image: hero2, subtitle: "New Arrivals", title: "Soft", accent: "Rosé", desc: "Discover our signature rose collection — where comfort meets sophistication." },
-  { image: hero3, subtitle: "Everyday Essentials", title: "Natural", accent: "Beauty", desc: "Organic fabrics in nature-inspired tones. Effortlessly chic, endlessly comfortable." },
-  { image: hero4, subtitle: "Limited Edition", title: "Bold", accent: "Statement", desc: "Make your mark with our exclusive graphic and premium black collection." },
-];
-
-// Testimonials
-const testimonials = [
-  { name: "Mia R.", text: "VELURA tees are the only ones I buy now. The quality speaks for itself.", rating: 5 },
-  { name: "Isabella T.", text: "Finally found a brand that understands what we want — simple, elegant, perfect.", rating: 5 },
-  { name: "Ava K.", text: "The limited edition lavender tee? I get compliments every single time.", rating: 5 },
+const STEPS = [
+  { icon: Brush, title: "Artists upload", text: "Independent designers submit original artwork. Our team reviews every design before it goes live." },
+  { icon: Printer, title: "We print on demand", text: "Nothing is mass-produced. Your piece is printed on a quality blank only once you order it." },
+  { icon: BadgeDollarSign, title: "Designers get paid", text: "Every sale pays the artist a royalty they set themselves, shown openly on their dashboard." },
 ];
 
 export default function HomePage() {
-  const [current, setCurrent] = useState(0);
-  const featured = products.slice(0, 4);
-
-  // Auto slide hero
-  useEffect(() => {
-    const timer = setInterval(() => setCurrent((prev) => (prev + 1) % heroSlides.length), 4000);
-    return () => clearInterval(timer);
-  }, []);
-
-  // Collections
-  const collections = [
-    { img: collectionBasics, title: "Everyday Basics", desc: "Timeless essentials" },
-    { img: collectionGraphic, title: "Graphic Tees", desc: "Express yourself" },
-    { img: collectionLimited, title: "Limited Edition", desc: "While they last" },
-  ];
-
-  // Unique Selling Points
-  const usps = [
-    { icon: Leaf, title: "Sustainably Made", desc: "Organic cotton, ethical factories, carbon-neutral shipping." },
-    { icon: Sparkles, title: "Premium Quality", desc: "Pre-washed Pima cotton that gets softer with every wear." },
-    { icon: Truck, title: "Free Shipping", desc: "Complimentary shipping on all orders over $75." },
-  ];
+  const bestsellers = useProducts({ ordering: "-units_sold", page_size: 4 });
+  const latest = useProducts({ ordering: "-created_at", page_size: 4 });
+  const designers = useDesigners();
 
   return (
-    <main className="min-h-screen pt-16 md:pt-20">
-
-      {/* Hero Section */}
-      <section 
-        className="relative h-screen w-full overflow-hidden cursor-pointer select-none"
-        onClick={() => setCurrent((prev) => (prev + 1) % heroSlides.length)}
-      >
-        {heroSlides.map((slide, i) => (
-          <div key={i} className={`absolute inset-0 transition-opacity duration-1000 ${i === current ? "opacity-100" : "opacity-0"}`}>
-            <Image src={slide.image} alt={slide.title} fill priority className="object-cover" />
-          </div>
-        ))}
-
-        <div className="absolute inset-0 bg-gradient-to-r from-foreground/80 via-foreground/40 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-foreground/50 via-transparent to-foreground/20" />
-
-        <div className="relative h-full flex items-center px-6 md:px-36 z-10">
-          <div className="max-w-2xl">
-            <p className="text-xs font-medium tracking-[0.3em] uppercase text-background/60 mb-4">{heroSlides[current].subtitle}</p>
-            <h1 className="font-display text-5xl md:text-7xl font-light tracking-tight leading-tight text-background mb-4">
-              {heroSlides[current].title}<br />
-              <span className="italic text-primary">{heroSlides[current].accent}</span>
+    <>
+      <section className="relative isolate overflow-hidden">
+        <Image src={heroImage} alt="" fill priority className="-z-10 object-cover" sizes="100vw" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/75 via-black/40 to-transparent" />
+        <div className="container mx-auto flex min-h-[78vh] items-center px-6 py-24">
+          <div className="max-w-xl text-white">
+            <p className="mb-4 text-xs font-medium uppercase tracking-[0.3em] text-white/70">Independent art · Printed on demand</p>
+            <h1 className="font-display text-5xl leading-[1.05] md:text-7xl">
+              Wear the work of <em className="text-white/90">real artists.</em>
             </h1>
-            <p className="text-sm md:text-base text-background/70 max-w-md mb-6 leading-relaxed">{heroSlides[current].desc}</p>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
-              <Link href="/shop" className="bg-primary text-primary-foreground px-8 py-3 text-xs font-medium tracking-[0.2em] uppercase inline-flex items-center gap-2.5 hover:opacity-90 transition-opacity">
-                Shop Now <ArrowRight className="w-4 h-4" />
+            <p className="mt-6 max-w-md text-base leading-relaxed text-white/80">
+              Threadline is a marketplace for independent designers. Pick a design you love, choose your garment and
+              colour, and the artist earns a royalty on every piece.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-4">
+              <Link href="/shop" className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-3 text-sm font-medium text-black hover:bg-white/90">
+                Shop designs <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link href="/booking" className="border border-background/40 text-background px-8 py-3 text-xs font-medium tracking-[0.2em] uppercase hover:bg-background/10 transition-colors">
-                Book Fitting
+              <Link href="/sell" className="rounded-full border border-white/50 px-8 py-3 text-sm font-medium text-white hover:bg-white/10">
+                Sell your art
               </Link>
             </div>
           </div>
         </div>
-
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex gap-2.5 z-20">
-          {heroSlides.map((_, i) => (
-            <button
-              key={i}
-              onClick={(e) => { e.stopPropagation(); setCurrent(i); }}
-              className={`h-1 rounded-full transition-all duration-500 ${i === current ? "w-10 bg-background" : "w-3 bg-background/30"}`}
-              aria-label={`Go to slide ${i + 1}`}
-            />
-          ))}
-        </div>
       </section>
 
-      {/* Collections Section */}
-      <section className="py-24 px-6 md:px-36">
-        <div className="text-center mb-16">
-          <p className="label-text mb-3">Curated For You</p>
-          <h2 className="heading-lg">Our Collections</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {collections.map((col) => (
-            <Link key={col.title} href="/shop" className="group relative aspect-[3/4] block overflow-hidden rounded-lg">
-              <Image src={col.img} alt={col.title} fill className="object-cover transition-transform duration-700 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-foreground/20 group-hover:bg-foreground/30 transition-colors duration-500" />
-              <div className="absolute bottom-0 left-0 right-0 p-6">
-                <p className="text-xs tracking-[0.2em] uppercase text-background/70 mb-1">{col.desc}</p>
-                <h3 className="font-display text-2xl md:text-3xl text-background">{col.title}</h3>
+      <section className="container mx-auto px-6 py-20">
+        <div className="grid gap-10 md:grid-cols-3">
+          {STEPS.map(({ icon: Icon, title, text }, i) => (
+            <div key={title}>
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+                  <Icon className="h-5 w-5" aria-hidden />
+                </span>
+                <span className="label-text">Step {i + 1}</span>
               </div>
-            </Link>
+              <h2 className="text-lg font-semibold">{title}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* Featured Products */}
-      <section className="py-24 px-6 md:px-36 bg-secondary/50">
-        <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-12 gap-4">
-          <div>
-            <p className="label-text mb-2">Bestsellers</p>
-            <h2 className="heading-lg">Most Loved</h2>
-          </div>
-          <Link href="/shop" className="label-text flex items-center gap-2 hover:text-foreground transition-colors">
-            View All <ArrowRight className="w-4 h-4" />
+      <ProductRow title="Bestsellers" href="/shop?ordering=-units_sold" query={bestsellers} />
+      <ProductRow title="Just added" href="/shop?ordering=-created_at" query={latest} />
+
+      <section className="container mx-auto px-6 py-16">
+        <div className="mb-8 flex items-end justify-between">
+          <h2 className="heading-lg">Meet the designers</h2>
+          <Link href="/designers" className="label-text hover:text-foreground">
+            All designers →
           </Link>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          {featured.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
-        </div>
+        {designers.isPending ? (
+          <div className="grid gap-4 md:grid-cols-3">
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-36 rounded-xl" />)}
+          </div>
+        ) : designers.isError ? (
+          <ErrorState error={designers.error} onRetry={() => designers.refetch()} />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-3">
+            {designers.data.results.slice(0, 3).map((d) => (
+              <Link
+                key={d.slug}
+                href={`/designers/${d.slug}`}
+                className="rounded-xl border border-border p-6 transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foreground font-display text-xl text-background">
+                  {d.display_name.charAt(0)}
+                </div>
+                <p className="font-semibold">{d.display_name}</p>
+                <p className="text-xs text-muted-foreground">{d.location}</p>
+                <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{d.bio}</p>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* Why Choose Us */}
-      <section className="py-24 px-6 md:px-36">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-5xl mx-auto">
-          {usps.map((usp) => (
-            <div key={usp.title} className="text-center">
-              <div className="w-14 h-14 rounded-full bg-accent flex items-center justify-center mx-auto mb-5">
-                <usp.icon className="w-6 h-6 text-accent-foreground" />
-              </div>
-              <h3 className="font-display text-xl mb-3">{usp.title}</h3>
-              <p className="body-text">{usp.desc}</p>
-            </div>
-          ))}
+      <section className="container mx-auto px-6 py-16">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-foreground px-8 py-12 text-background md:flex-row md:items-center md:px-14">
+          <div>
+            <h2 className="font-display text-3xl md:text-4xl">Are you an artist?</h2>
+            <p className="mt-2 max-w-lg text-background/70">
+              Open a free studio, upload your designs and set your own royalty. We handle printing, shipping and support.
+            </p>
+          </div>
+          <Link href="/register?role=designer" className="rounded-full bg-background px-8 py-3 text-sm font-medium text-foreground hover:bg-background/90">
+            Open your studio
+          </Link>
         </div>
       </section>
+    </>
+  );
+}
 
-      {/* Testimonials */}
-      <section className="py-24 px-6 md:px-36 bg-accent/50">
-        <div className="text-center mb-16">
-          <p className="label-text mb-3">Real Talk</p>
-          <h2 className="heading-lg">What Our Girls Say</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-          {testimonials.map((t) => (
-            <div key={t.name} className="bg-background p-8 rounded-lg relative">
-              <Quote className="w-8 h-8 text-primary/20 absolute top-6 right-6" />
-              <div className="flex gap-1 mb-4 justify-center">
-                {Array.from({ length: t.rating }).map((_, i) => (
-                  <Star key={i} className="w-4 h-4 fill-primary text-primary" />
-                ))}
-              </div>
-              <p className="body-text mb-6 italic text-center">{t.text}</p>
-              <p className="text-sm font-medium text-center">{t.name}</p>
-            </div>
+function ProductRow({
+  title,
+  href,
+  query,
+}: {
+  title: string;
+  href: string;
+  query: ReturnType<typeof useProducts>;
+}) {
+  return (
+    <section className="container mx-auto px-6 py-12">
+      <div className="mb-8 flex items-end justify-between">
+        <h2 className="heading-lg">{title}</h2>
+        <Link href={href} className="label-text hover:text-foreground">
+          View all →
+        </Link>
+      </div>
+      {query.isPending ? (
+        <ProductGridSkeleton count={4} />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => query.refetch()} />
+      ) : query.data.results.length === 0 ? (
+        <p className="text-muted-foreground">No designs yet. Check back soon.</p>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-4">
+          {query.data.results.map((p, i) => (
+            <ProductCard key={p.id} product={p} priority={i < 2} />
           ))}
         </div>
-      </section>
-    </main>
+      )}
+    </section>
   );
 }

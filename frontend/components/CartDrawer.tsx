@@ -1,117 +1,122 @@
 "use client";
 
-import { useCart } from "@/context/CartContext";
-import { X, Plus, Minus, ShoppingBag } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
+import { useEffect } from "react";
+import { MAX_QTY, useCart } from "@/context/CartContext";
+import { formatMoney } from "@/lib/format";
+import { FREE_SHIPPING_THRESHOLD } from "@/lib/shipping";
+import ProductImage from "./ProductImage";
 
-const CartDrawer = () => {
-  const { isOpen, closeCart, items, removeItem, updateQuantity, subtotal } = useCart();
+export default function CartDrawer() {
+  const { items, isOpen, closeCart, updateQuantity, removeItem, subtotal, totalItems } = useCart();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeCart();
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [isOpen, closeCart]);
 
   if (!isOpen) return null;
+  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
 
   return (
     <>
-      {/* Overlay */}
-      <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 animate-fade-in"
-        onClick={closeCart}
-      />
-
-      {/* Drawer */}
-      <div className="fixed top-0 right-0 bottom-0 w-full max-w-md bg-background z-50 shadow-2xl animate-slide-in-right flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 h-20 border-b border-border">
-          <h2 className="font-display text-2xl font-semibold">Your Bag</h2>
-          <button
-            onClick={closeCart}
-            className="w-10 h-10 flex items-center justify-center hover:bg-muted rounded-full transition-colors"
-          >
-            <X className="w-5 h-5" />
+      <div className="fixed inset-0 z-50 bg-black/30" onClick={closeCart} aria-hidden />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Shopping cart"
+        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col bg-background shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-border px-6 py-5">
+          <h2 className="text-lg font-semibold">Your cart ({totalItems})</h2>
+          <button onClick={closeCart} aria-label="Close cart">
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Content Area */}
-        <div className="flex-1 overflow-y-auto">
-          {items.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center gap-4 px-6">
-              <ShoppingBag className="w-12 h-12 text-muted-foreground/20" />
-              <p className="text-muted-foreground">Your bag is empty</p>
-              <button onClick={closeCart} className="btn-primary mt-2">
-                Continue Shopping
-              </button>
+        {items.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+            <ShoppingBag className="h-10 w-10 text-muted-foreground" aria-hidden />
+            <p className="text-muted-foreground">Your cart is empty.</p>
+            <Link href="/shop" onClick={closeCart} className="btn-primary">
+              Browse designs
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="border-b border-border bg-muted/50 px-6 py-3 text-xs text-muted-foreground">
+              {remaining > 0
+                ? `Add ${formatMoney(remaining)} more for free shipping.`
+                : "You've unlocked free shipping."}
             </div>
-          ) : (
-            <div className="p-6 space-y-6">
+            <ul className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
               {items.map((item) => (
-                <div key={`${item.product.id}-${item.size}`} className="flex gap-4">
-                  <div className="relative w-20 h-24 overflow-hidden rounded-lg bg-muted">
-                    <Image
-                      src={item.product.image}
-                      alt={item.product.name}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <h3 className="font-medium text-base">{item.product.name}</h3>
-                      <p className="text-sm text-muted-foreground">Size: {item.size}</p>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center border border-border rounded-md">
+                <li key={`${item.productId}-${item.variantId}`} className="flex gap-4">
+                  <Link href={`/product/${item.slug}`} onClick={closeCart} className="shrink-0">
+                    <ProductImage src={item.image} alt={item.title} className="h-24 w-20 rounded-md" sizes="80px" />
+                  </Link>
+                  <div className="flex flex-1 flex-col">
+                    <p className="text-sm font-medium leading-snug">{item.title}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {item.color} · {item.size}
+                    </p>
+                    <div className="mt-auto flex items-center justify-between pt-2">
+                      <div className="flex items-center rounded-full border border-border">
                         <button
-                          onClick={() => updateQuantity(item.product.id, item.size, item.quantity - 1)}
-                          className="w-8 h-8 flex items-center justify-center hover:bg-muted"
+                          onClick={() => updateQuantity(item.variantId, item.productId, item.quantity - 1)}
+                          className="p-1.5"
+                          aria-label={`Decrease quantity of ${item.title}`}
                         >
-                          <Minus className="w-3 h-3" />
+                          <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="text-sm w-8 text-center font-medium">{item.quantity}</span>
+                        <span className="w-6 text-center text-sm" aria-live="polite">
+                          {item.quantity}
+                        </span>
                         <button
-                          onClick={() => updateQuantity(item.product.id, item.size, item.quantity + 1)}
-                          className="w-8 h-8 flex items-center justify-center hover:bg-muted"
+                          onClick={() => updateQuantity(item.variantId, item.productId, item.quantity + 1)}
+                          disabled={item.quantity >= MAX_QTY}
+                          className="p-1.5 disabled:opacity-30"
+                          aria-label={`Increase quantity of ${item.title}`}
                         >
-                          <Plus className="w-3 h-3" />
+                          <Plus className="h-3.5 w-3.5" />
                         </button>
                       </div>
+                      <span className="text-sm font-medium">{formatMoney(Number(item.price) * item.quantity)}</span>
                       <button
-                        onClick={() => removeItem(item.product.id, item.size)}
-                        className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                        onClick={() => removeItem(item.variantId, item.productId)}
+                        className="text-muted-foreground hover:text-red-600"
+                        aria-label={`Remove ${item.title}`}
                       >
-                        Remove
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
-
-                  <p className="font-medium text-sm">${item.product.price}</p>
-                </div>
+                </li>
               ))}
-            </div>
-          )}
-        </div>
-
-        {/* Sticky Footer */}
-        {items.length > 0 && (
-          <div className="border-t border-border p-6 space-y-4 bg-background">
-            <div className="flex items-center justify-between text-lg">
-              <span className="font-medium">Subtotal</span>
-              <span className="font-display font-bold">${subtotal.toFixed(2)}</span>
-            </div>
-            <div className="grid gap-2">
-              <Link href="/cart" onClick={closeCart} className="btn-primary block text-center w-full py-3">
-                View Bag
-              </Link>
-              <Link href="/checkout" onClick={closeCart} className="btn-outline-dark block text-center w-full py-3">
+            </ul>
+            <div className="space-y-4 border-t border-border px-6 py-5">
+              <div className="flex justify-between font-medium">
+                <span>Subtotal</span>
+                <span>{formatMoney(subtotal)}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">Shipping and final prices are confirmed at checkout.</p>
+              <Link href="/checkout" onClick={closeCart} className="btn-primary w-full">
                 Checkout
               </Link>
+              <Link href="/cart" onClick={closeCart} className="block text-center text-sm text-muted-foreground hover:text-foreground">
+                View full cart
+              </Link>
             </div>
-          </div>
+          </>
         )}
-      </div>
+      </aside>
     </>
   );
-};
-
-export default CartDrawer;
+}

@@ -2,95 +2,63 @@
 
 import { Heart } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
-import { type Product } from "@/data/products";
 import { useCart } from "@/context/CartContext";
+import { formatMoney } from "@/lib/format";
+import type { ProductSummary } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import ProductImage from "./ProductImage";
+import StarRating from "./StarRating";
 
-interface Props {
-  product: Product;
-  index?: number;
-}
-
-const ProductCard = ({ product, index = 0 }: Props) => {
+export default function ProductCard({ product, priority }: { product: ProductSummary; priority?: boolean }) {
   const { wishlist, toggleWishlist } = useCart();
-  const isWished = wishlist.includes(product.id);
+  const wished = wishlist.includes(product.slug);
 
   return (
-    <div
-      className="bg-white rounded-lg shadow hover:shadow-lg transition-shadow duration-300 overflow-hidden"
-      style={{ animationDelay: `${index * 100}ms` }}
-    >
-      {/* Badge */}
-      {product.badge && (
-        <span
-          className={`absolute top-4 left-4 px-3 py-1 text-[10px] font-medium tracking-wide uppercase rounded ${
-            product.badge === "limited"
-              ? "bg-primary text-white"
-              : product.badge === "new"
-                ? "bg-green-500 text-white"
-                : "bg-red-500 text-white"
-          }`}
-        >
-          {product.badge === "limited"
-            ? "Limited Edition"
-            : product.badge === "new"
-              ? "New"
-              : "Sale"}
+    <article className="group relative">
+      <button
+        onClick={() => toggleWishlist(product.slug)}
+        className="absolute right-3 top-3 z-10 rounded-full bg-background/90 p-2 shadow-sm transition hover:bg-background"
+        aria-label={wished ? `Remove ${product.design_title} from wishlist` : `Save ${product.design_title} to wishlist`}
+        aria-pressed={wished}
+      >
+        <Heart className={cn("h-4 w-4", wished && "fill-foreground")} />
+      </button>
+      {product.units_sold >= 5 && (
+        <span className="absolute left-3 top-3 z-10 rounded-full bg-foreground px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-background">
+          Bestseller
         </span>
       )}
-
-      {/* Wishlist */}
-      <button
-        onClick={(e) => {
-          e.preventDefault();
-          toggleWishlist(product.id);
-        }}
-        className="absolute top-4 right-4 p-2 rounded-full bg-white shadow hover:bg-gray-50 transition"
-      >
-        <Heart
-          className={`w-4 h-4 ${isWished ? "fill-primary text-primary" : ""}`}
+      <Link href={`/product/${product.slug}`} className="block">
+        <ProductImage
+          src={product.image}
+          alt={`${product.design_title} printed on a ${product.garment}`}
+          priority={priority}
+          className="aspect-[4/5] w-full rounded-xl transition-transform duration-500 [&_img]:transition-transform [&_img]:duration-700 group-hover:[&_img]:scale-105"
         />
-      </button>
-
-      <Link href={`/product/${product.id}`}>
-        <div className="aspect-square overflow-hidden bg-gray-50">
-          <Image
-            src={product.image}
-            alt={product.name}
-            width={500}
-            height={500}
-            className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
-          />
-        </div>
-
-        <div className="p-4">
-          <p className="text-sm text-gray-500 mb-1">{product.color}</p>
-          <h3 className="text-lg font-semibold mb-2">{product.name}</h3>
-          <div className="flex items-center gap-2">
-            <span className="font-medium">${product.price}</span>
-            {product.originalPrice && (
-              <span className="text-gray-400 line-through">
-                ${product.originalPrice}
+        <div className="mt-3 space-y-1">
+          <p className="label-text">{product.designer?.display_name ?? "Threadline"}</p>
+          <h3 className="font-medium leading-snug">{product.design_title}</h3>
+          <p className="text-xs text-muted-foreground">{product.garment}</p>
+          <div className="flex items-center justify-between pt-1">
+            <span className="font-medium">{formatMoney(product.price)}</span>
+            {product.rating !== null && product.review_count > 0 && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <StarRating value={product.rating} /> ({product.review_count})
               </span>
             )}
           </div>
-
-          {/* Popularity */}
-          <div className="mt-3 flex items-center gap-2">
-            <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-primary rounded-full transition-all duration-1000"
-                style={{ width: `${product.popularity}%` }}
+          <div className="flex gap-1 pt-1" aria-label="Available colours">
+            {product.colors.slice(0, 6).map((c) => (
+              <span
+                key={c.name}
+                title={c.name}
+                className="h-3 w-3 rounded-full border border-border"
+                style={{ backgroundColor: c.hex }}
               />
-            </div>
-            <span className="text-xs text-gray-400">
-              {product.popularity}% love this
-            </span>
+            ))}
           </div>
         </div>
       </Link>
-    </div>
+    </article>
   );
-};
-
-export default ProductCard;
+}
