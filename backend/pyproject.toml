@@ -1,0 +1,26 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers"
+filterwarnings = [
+    "ignore::DeprecationWarning:drf_spectacular.*",
+    "ignore:No directory at:UserWarning",
+    "error:Pagination may yield inconsistent results",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["**/migrations/*", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ", "S"]
+ignore = ["S101", "S311", "DJ001"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]
+"apps/catalog/management/commands/seed_demo.py" = ["S106"]
+
+[tool.coverage.run]
+source = ["apps"]
+omit = ["*/migrations/*", "*/management/*", "*/admin.py"]
