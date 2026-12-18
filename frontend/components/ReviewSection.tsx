@@ -1,0 +1,109 @@
+"use client";
+
+import { Star } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
+import { ApiError } from "@/lib/api";
+import { formatDate } from "@/lib/format";
+import { useAddReview, useReviews } from "@/lib/queries";
+import { cn } from "@/lib/utils";
+import StarRating from "./StarRating";
+import { ErrorState, Skeleton, Spinner } from "./states";
+
+export default function ReviewSection({ slug }: { slug: string }) {
+  const reviews = useReviews(slug);
+  const { user } = useAuth();
+  const add = useAddReview(slug);
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    if (rating < 1) {
+      setFormError("Choose a star rating.");
+      return;
+    }
+    add.mutate(
+      { rating, comment: comment.trim() },
+      {
+        onSuccess: () => {
+          toast.success("Thanks for your review!");
+          setRating(0);
+          setComment("");
+          void reviews.refetch();
+        },
+        onError: (err) => setFormError(err instanceof ApiError ? err.message : "Could not post your review."),
+      },
+    );
+  };
+
+  return (
+    <section id="reviews" className="mt-20 grid gap-12 border-t border-border pt-12 md:grid-cols-3">
+      <div>
+        <h2 className="heading-lg">Reviews</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Only verified buyers can leave a review.</p>
+        {user ? (
+          <form onSubmit={submit} className="mt-6 space-y-3" noValidate>
+            <div className="flex gap-1" role="radiogroup" aria-label="Rating">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={rating === n}
+                  aria-label={`${n} star${n > 1 ? "s" : ""}`}
+                  onClick={() => setRating(n)}
+                >
+                  <Star className={cn("h-6 w-6", n <= rating ? "fill-foreground" : "text-muted-foreground")} />
+                </button>
+              ))}
+            </div>
+            <textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              maxLength={1500}
+              rows={4}
+              placeholder="How's the fit, the print, the fabric?"
+              className="input"
+              aria-label="Your review"
+            />
+            {formError && <p role="alert" className="text-sm text-red-600">{formError}</p>}
+            <button type="submit" disabled={add.isPending} className="btn-primary">
+              {add.isPending && <Spinner className="h-4 w-4" />} Post review
+            </button>
+          </form>
+        ) : (
+          <p className="mt-6 text-sm">
+            <Link href={`/login?next=/product/${slug}`} className="underline underline-offset-4">Sign in</Link> to review a product you bought.
+          </p>
+        )}
+      </div>
+      <div className="md:col-span-2">
+        {reviews.isPending ? (
+          <div className="space-y-4">{[0, 1].map((i) => <Skeleton key={i} className="h-20 w-full" />)}</div>
+        ) : reviews.isError ? (
+          <ErrorState error={reviews.error} onRetry={() => reviews.refetch()} />
+        ) : reviews.data.results.length === 0 ? (
+          <p className="text-muted-foreground">No reviews yet.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {reviews.data.results.map((r) => (
+              <li key={r.id} className="py-5 first:pt-0">
+                <div className="flex items-center justify-between">
+                  <StarRating value={r.rating} />
+                  <time className="text-xs text-muted-foreground" dateTime={r.created_at}>{formatDate(r.created_at)}</time>
+                </div>
+                {r.comment && <p className="mt-2 text-sm leading-relaxed">{r.comment}</p>}
+                <p className="mt-2 text-xs text-muted-foreground">{r.author} · Verified buyer</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
