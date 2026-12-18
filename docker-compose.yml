@@ -1,0 +1,51 @@
+# Full stack locally: PostgreSQL + Django API + Next.js.
+#   cp .env.example .env
+#   docker compose up --build
+# Web: http://localhost:3000   API docs: http://localhost:8000/api/docs/
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-threadline}
+      POSTGRES_USER: ${POSTGRES_USER:-threadline}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-threadline}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-threadline}
+      SERVE_MEDIA: "true"
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      MEDIA_ROOT: /app/media
+    volumes:
+      - media:/app/media
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  media:
