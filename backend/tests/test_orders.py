@@ -26,16 +26,40 @@ def checkout(user, product, variant, qty=1):
 def test_checkout_computes_totals_server_side(customer, product, variant_m):
     res = checkout(customer, product, variant_m, qty=2)
     assert res.status_code == 201, res.data
-    assert res.data["subtotal"] == "44.00"
-    assert res.data["shipping_fee"] == "8.00"
-    assert res.data["total"] == "52.00"
+    assert res.data["subtotal"] == "1600.00"
+    assert res.data["shipping_fee"] == "200.00"
+    assert res.data["total"] == "1800.00"
     assert res.data["status"] == "pending_payment"
-    assert res.data["shipping"]["country"] == "US"
+    assert res.data["currency"] == "ETB"
+    assert res.data["shipping"]["country"] == "ET"
+    assert res.data["shipping"]["phone"] == "+251911223344"  # normalised
 
 
 def test_free_shipping_over_threshold(customer, product, variant_m):
-    res = checkout(customer, product, variant_m, qty=4)  # 88.00
+    res = checkout(customer, product, variant_m, qty=4)  # 3,200 Birr, over the 3,000 threshold
     assert res.data["shipping_fee"] == "0.00"
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("phone", "+1 503 555 0100"),  # not Ethiopian
+        ("phone", "0811223344"),  # not a mobile prefix
+        ("region", "california"),
+        ("subcity", ""),
+    ],
+)
+def test_checkout_requires_an_ethiopian_address(customer, product, variant_m, field, value):
+    res = auth_client(customer).post(
+        reverse("order-list"),
+        {
+            "items": [{"product": product.id, "variant": variant_m.id, "quantity": 1}],
+            "shipping": {**SHIPPING, field: value},
+        },
+        format="json",
+    )
+    assert res.status_code == 400
+    assert field in res.data["error"]["details"]["shipping"]
 
 
 def test_checkout_reserves_stock(customer, product, variant_m):
@@ -171,6 +195,6 @@ def test_designer_stats(designer, customer, product, variant_m):
     res = auth_client(designer).get(reverse("designer-stats"))
     assert res.status_code == 200
     assert res.data["units_sold"] == 2
-    assert res.data["royalties_earned"] == "12.00"
+    assert res.data["royalties_earned"] == "300.00"
     assert len(res.data["monthly"]) == 6
     assert res.data["top_products"][0]["units"] == 2

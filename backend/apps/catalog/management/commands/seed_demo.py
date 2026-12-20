@@ -26,20 +26,26 @@ from apps.orders.models import Order
 
 SEED_IMAGES = Path(__file__).resolve().parents[2] / "seed_images"
 
+# Prices in Ethiopian Birr.
 GARMENTS = [
     (
         "Classic Tee",
         "Our everyday crew neck. Pre-shrunk and soft from the first wear.",
-        "100% combed ring-spun cotton, 180 gsm",
-        "16.00",
+        "100% combed Ethiopian cotton, 180 gsm",
+        "650.00",
     ),
     (
         "Heavyweight Tee",
         "Boxy fit with a structured drape that holds its shape.",
         "100% organic cotton, 240 gsm",
-        "22.00",
+        "900.00",
     ),
-    ("Relaxed Crop", "Cropped, slightly oversized cut with a raw hem.", "60% cotton / 40% recycled polyester", "19.00"),
+    (
+        "Relaxed Crop",
+        "Cropped, slightly oversized cut with a raw hem.",
+        "60% cotton / 40% recycled polyester",
+        "750.00",
+    ),
 ]
 COLORS = [
     ("Black", "#111111"),
@@ -53,25 +59,25 @@ SIZES = ["XS", "S", "M", "L", "XL", "XXL"]
 
 DESIGNERS = [
     (
-        "Amara Okafor",
-        "amara@threadline.dev",
-        "Amara Studio",
-        "Lagos, NG",
-        "Bold geometric prints inspired by West African textiles.",
+        "Selam Tesfaye",
+        "selam@threadline.dev",
+        "Selam Studio",
+        "Addis Ababa",
+        "Bold geometric prints inspired by tibeb, the woven borders of Ethiopian cotton.",
     ),
     (
-        "Lukas Berg",
-        "lukas@threadline.dev",
-        "Northline Press",
-        "Oslo, NO",
-        "Minimal line art and Scandinavian landscapes.",
+        "Dawit Bekele",
+        "dawit@threadline.dev",
+        "Entoto Press",
+        "Addis Ababa",
+        "Minimal line art of the Ethiopian highlands and their landmarks.",
     ),
     (
-        "Mei Tanaka",
-        "mei@threadline.dev",
-        "Paper Moon",
-        "Kyoto, JP",
-        "Soft pastel illustrations about everyday rituals.",
+        "Meron Alemu",
+        "meron@threadline.dev",
+        "Buna Lab",
+        "Hawassa",
+        "Soft illustrations of everyday rituals, from buna to the Saturday market.",
     ),
 ]
 
@@ -79,44 +85,62 @@ DESIGNS = [
     # (designer index, title, image, tags, description)
     (
         0,
-        "Sunset Kente",
+        "Tibeb Lines",
         "product-rose-tee.jpg",
-        "geometric,african,warm",
-        "Interlocking bands of colour in a modern take on kente weaving.",
+        "pattern,tibeb,warm",
+        "Interlocking bands of colour borrowed from hand-woven tibeb borders.",
     ),
     (
         0,
-        "Market Day",
+        "Merkato",
         "collection-graphic.jpg",
         "illustration,city,colorful",
-        "A busy Lagos market rendered in flat shapes.",
+        "Addis Ababa's great market in flat shapes.",
     ),
     (
         1,
-        "Fjord Lines",
+        "Simien Ridge",
         "product-sage-tee.jpg",
         "minimal,landscape,nature",
-        "A single continuous line tracing a Norwegian fjord.",
+        "A single continuous line tracing the Simien escarpment.",
     ),
-    (1, "Midnight Sun", "product-black-tee.jpg", "minimal,sun,night", "The Arctic summer sun, drawn in one stroke."),
-    (1, "Quiet Forest", "collection-basics.jpg", "nature,trees,minimal", "Spruce silhouettes in negative space."),
-    (2, "Morning Matcha", "product-lavender-tee.jpg", "illustration,cute,tea", "A tiny tea ceremony in soft pastels."),
-    (2, "Paper Cranes", "product-cream-tee.jpg", "origami,japanese,pastel", "A flock of origami cranes taking flight."),
+    (
+        1,
+        "Lalibela Night",
+        "product-black-tee.jpg",
+        "minimal,heritage,night",
+        "The rock-hewn church of Bete Giyorgis under the stars.",
+    ),
+    (1, "Entoto Forest", "collection-basics.jpg", "nature,trees,minimal", "Eucalyptus above Addis in negative space."),
     (
         2,
-        "Moon Rabbit",
-        "collection-limited.jpg",
-        "folklore,moon,limited",
-        "The rabbit in the moon, from Japanese folklore.",
+        "Buna Time",
+        "product-lavender-tee.jpg",
+        "illustration,coffee,ceremony",
+        "A tiny coffee ceremony: jebena, cups and a curl of frankincense.",
     ),
-    (0, "Golden Hour", "product-white-tee.jpg", "warm,abstract,sun", "Abstract gradients of a Lagos evening."),
+    (
+        2,
+        "Adey Abeba",
+        "product-cream-tee.jpg",
+        "flowers,meskel,pastel",
+        "The yellow Meskel daisies that bloom after the rains.",
+    ),
+    (
+        2,
+        "Gelada",
+        "collection-limited.jpg",
+        "wildlife,highlands,limited",
+        "The bleeding-heart monkey of the Simien Mountains.",
+    ),
+    (0, "Golden Hour", "product-white-tee.jpg", "warm,abstract,sun", "Abstract gradients of an Addis evening."),
 ]
 
 REVIEWS = [
     (5, "Print quality is excellent and it survived ten washes without fading."),
     (4, "Love the design. Fit runs slightly large, so size down."),
     (5, "Bought it to support the artist and it's become my favourite tee."),
-    (4, "Soft fabric, crisp print. Shipping took a few days longer than expected."),
+    (4, "Soft fabric, crisp print. Delivery to Hawassa took a few days longer than expected."),
 ]
 
 
@@ -145,14 +169,12 @@ class Command(BaseCommand):
         with transaction.atomic():
             self._seed(rng, password)
         self.stdout.write(
-            self.style.SUCCESS("Demo data created. Accounts: staff@, customer@, amara@, lukas@, mei@threadline.dev")
+            self.style.SUCCESS("Demo data created. Accounts: staff@, customer@, selam@, dawit@, meron@threadline.dev")
         )
 
     def _seed(self, rng: random.Random, password: str) -> None:
         User.objects.create_superuser(email="staff@threadline.dev", password=password, full_name="Threadline Staff")
-        customer = User.objects.create_user(
-            email="customer@threadline.dev", password=password, full_name="Jordan Reyes"
-        )
+        customer = User.objects.create_user(email="customer@threadline.dev", password=password, full_name="Yonas Girma")
 
         garments = []
         for name, desc, fabric, price in GARMENTS:
@@ -192,16 +214,16 @@ class Command(BaseCommand):
             for g in rng.sample(garments, k=rng.choice([1, 2, 2, 3])):
                 products.append(
                     Product.objects.create(
-                        design=design, garment=g, royalty=Decimal(rng.choice(["4.00", "6.00", "8.00", "10.00"]))
+                        design=design, garment=g, royalty=Decimal(rng.choice(["100.00", "150.00", "200.00", "300.00"]))
                     )
                 )
 
         # One design waiting for moderation, so the staff queue is not empty.
         pending = Design(
             designer=designers[2],
-            title="Rainy Shibuya",
-            tags="city,rain,night",
-            description="Neon reflections on a wet crossing.",
+            title="Lake Tana",
+            tags="lake,water,blue",
+            description="Papyrus tankwa boats drifting on a still lake at dawn.",
         )
         with open(SEED_IMAGES / "hero-model.jpg", "rb") as fh:
             pending.image.save("hero-model.jpg", File(fh), save=False)
@@ -209,13 +231,14 @@ class Command(BaseCommand):
 
         # Historic paid orders spread over six months so dashboards have data.
         shipping = {
-            "name": "Jordan Reyes",
+            "name": "Yonas Girma",
             "email": "customer@threadline.dev",
-            "line1": "12 Harbour St",
+            "phone": "+251911000000",
+            "region": "addis_ababa",
+            "city": "Addis Ababa",
+            "subcity": "Bole, Woreda 03",
+            "line1": "Near Edna Mall, House 214",
             "line2": "",
-            "city": "Portland",
-            "postal_code": "97201",
-            "country": "US",
         }
         statuses = [Order.Status.PAID, Order.Status.SHIPPED, Order.Status.DELIVERED]
         for _ in range(18):

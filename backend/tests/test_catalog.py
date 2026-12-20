@@ -11,12 +11,12 @@ pytestmark = pytest.mark.django_db
 
 
 def test_price_is_base_plus_royalty(product):
-    assert product.price == Decimal("22.00")
+    assert product.price == Decimal("800.00")
 
 
 def test_public_list_shows_only_approved_active_products(api, product, designer, garment):
     pending = Design.objects.create(designer=designer, title="Draft", image=image_upload())
-    Product.objects.create(design=pending, garment=garment, royalty=Decimal("5.00"))
+    Product.objects.create(design=pending, garment=garment, royalty=Decimal("100.00"))
     res = api.get(reverse("product-list"))
     assert res.status_code == 200
     assert [p["slug"] for p in res.data["results"]] == [product.slug]
@@ -75,7 +75,7 @@ def test_designer_only_sees_own_designs(designer, approved_design, db):
 def test_cannot_list_unapproved_design(designer, garment):
     pending = Design.objects.create(designer=designer, title="Pending", image=image_upload())
     res = auth_client(designer).post(
-        reverse("my-product-list"), {"design": pending.id, "garment": garment.id, "royalty": "5.00"}
+        reverse("my-product-list"), {"design": pending.id, "garment": garment.id, "royalty": "100.00"}
     )
     assert res.status_code == 400
 
@@ -83,15 +83,16 @@ def test_cannot_list_unapproved_design(designer, garment):
 def test_designer_creates_product_price_derived(designer, approved_design, garment):
     res = auth_client(designer).post(
         reverse("my-product-list"),
-        {"design": approved_design.id, "garment": garment.id, "royalty": "9.50", "price": "1.00"},
+        {"design": approved_design.id, "garment": garment.id, "royalty": "95.50", "price": "1.00"},
     )
     assert res.status_code == 201, res.data
-    assert res.data["price"] == "25.50"  # client-sent price ignored
+    assert res.data["price"] == "745.50"  # client-sent price ignored
 
 
-def test_royalty_bounds(designer, approved_design, garment):
+@pytest.mark.parametrize("royalty", ["10.00", "49.99", "1500.01"])
+def test_royalty_bounds_in_birr(designer, approved_design, garment, royalty):
     res = auth_client(designer).post(
-        reverse("my-product-list"), {"design": approved_design.id, "garment": garment.id, "royalty": "0.10"}
+        reverse("my-product-list"), {"design": approved_design.id, "garment": garment.id, "royalty": royalty}
     )
     assert res.status_code == 400
 

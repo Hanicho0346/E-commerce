@@ -187,17 +187,23 @@ CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "http://localhost:3000")
 
 # --- Business rules -------------------------------------------------------
-FREE_SHIPPING_THRESHOLD = os.getenv("FREE_SHIPPING_THRESHOLD", "75.00")
-FLAT_SHIPPING_FEE = os.getenv("FLAT_SHIPPING_FEE", "8.00")
+# Threadline sells in Ethiopian Birr and delivers only inside Ethiopia.
+CURRENCY = "ETB"
+FREE_SHIPPING_THRESHOLD = os.getenv("FREE_SHIPPING_THRESHOLD", "3000.00")
+FLAT_SHIPPING_FEE = os.getenv("FLAT_SHIPPING_FEE", "200.00")
 ORDER_RESERVATION_MINUTES = int(os.getenv("ORDER_RESERVATION_MINUTES", "30"))
-CURRENCY = os.getenv("CURRENCY", "usd")
 
-# --- Payments (Stripe) ----------------------------------------------------
-STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
-STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
-# When no Stripe key is configured (local demo), a simulated payment endpoint
+# Where customers land after paying (the Next.js app).
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
+
+# --- Payments (Chapa: Telebirr, CBE Birr, M-Pesa, cards) -------------------
+CHAPA_SECRET_KEY = os.getenv("CHAPA_SECRET_KEY", "")
+# The "secret hash" set in the Chapa dashboard; signs webhook deliveries.
+CHAPA_WEBHOOK_SECRET = os.getenv("CHAPA_WEBHOOK_SECRET", "")
+CHAPA_API_URL = os.getenv("CHAPA_API_URL", "https://api.chapa.co/v1").rstrip("/")
+# When no Chapa key is configured (local demo), a simulated payment endpoint
 # is enabled instead. It is never available when DEBUG is false.
-PAYMENTS_SIMULATED = DEBUG and not STRIPE_SECRET_KEY
+PAYMENTS_SIMULATED = DEBUG and not CHAPA_SECRET_KEY
 
 # --- Security hardening (production) --------------------------------------
 if not DEBUG:

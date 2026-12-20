@@ -5,6 +5,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from apps.common.ethiopia import COUNTRY_CODE, Region
+
 
 class Order(models.Model):
     class Status(models.TextChoices):
@@ -30,21 +32,28 @@ class Order(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_PAYMENT, db_index=True)
 
-    # Shipping snapshot (an order must not change if the user edits their profile).
+    # Delivery snapshot (an order must not change if the user edits their profile).
+    # Threadline only delivers inside Ethiopia, where couriers work from a
+    # region, city, sub-city/woreda, a landmark and a phone number.
     shipping_name = models.CharField(max_length=120)
     shipping_email = models.EmailField()
-    shipping_line1 = models.CharField(max_length=200)
-    shipping_line2 = models.CharField(max_length=200, blank=True)
+    shipping_phone = models.CharField(max_length=13, help_text="Ethiopian mobile number, +2519XXXXXXXX")
+    shipping_region = models.CharField(max_length=30, choices=Region.choices)
     shipping_city = models.CharField(max_length=100)
-    shipping_postal_code = models.CharField(max_length=20)
-    shipping_country = models.CharField(max_length=2, help_text="ISO 3166-1 alpha-2")
+    shipping_subcity = models.CharField(max_length=100, help_text="Sub-city and/or woreda")
+    shipping_line1 = models.CharField(max_length=200, help_text="Street, house number or landmark")
+    shipping_line2 = models.CharField(max_length=200, blank=True)
+    shipping_country = models.CharField(max_length=2, default=COUNTRY_CODE, editable=False)
 
     subtotal = models.DecimalField(max_digits=10, decimal_places=2)
     shipping_fee = models.DecimalField(max_digits=10, decimal_places=2)
     total = models.DecimalField(max_digits=10, decimal_places=2)
-    currency = models.CharField(max_length=3, default="usd")
+    currency = models.CharField(max_length=3, default="ETB")
 
-    payment_intent_id = models.CharField(max_length=100, blank=True, null=True, unique=True)
+    # Chapa transaction reference (tx_ref) of the latest checkout attempt, and
+    # the hosted checkout page for it.
+    payment_reference = models.CharField(max_length=60, blank=True, null=True, unique=True)
+    checkout_url = models.URLField(max_length=500, blank=True)
     reserved_until = models.DateTimeField(help_text="Unpaid orders release their stock after this time.")
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     paid_at = models.DateTimeField(null=True, blank=True)

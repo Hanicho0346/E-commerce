@@ -23,8 +23,9 @@ from django.utils.text import slugify
 
 from .validators import validate_design_image
 
-MIN_ROYALTY = Decimal("1.00")
-MAX_ROYALTY = Decimal("40.00")
+# Designer earning per unit, in Birr.
+MIN_ROYALTY = Decimal("50.00")
+MAX_ROYALTY = Decimal("1500.00")
 
 
 def unique_slug(model, value: str, instance_pk=None, max_length: int = 90) -> str:
