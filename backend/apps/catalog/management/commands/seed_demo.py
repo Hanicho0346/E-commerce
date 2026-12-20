@@ -25,6 +25,7 @@ from apps.orders import services as order_services
 from apps.orders.models import Order
 
 SEED_IMAGES = Path(__file__).resolve().parents[2] / "seed_images"
+PENDING_TITLE = "Lake Tana"
 
 # Prices in Ethiopian Birr.
 GARMENTS = [
@@ -163,7 +164,10 @@ class Command(BaseCommand):
             Garment.objects.all().delete()
             User.objects.filter(email__endswith="@threadline.dev").delete()
         if Garment.objects.exists():
-            self.stdout.write("Catalogue already present; nothing to do (use --reset to rebuild).")
+            restored = self._restore_missing_images()
+            self.stdout.write(
+                f"Catalogue already present; restored {restored} missing demo image(s) (use --reset to rebuild)."
+            )
             return
         rng = random.Random(42)
         with transaction.atomic():
@@ -171,6 +175,29 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS("Demo data created. Accounts: staff@, customer@, selam@, dawit@, meron@threadline.dev")
         )
+
+    def _restore_missing_images(self) -> int:
+        """Put demo artwork back where the database expects it.
+
+        Hosts without a persistent disk (e.g. Render's free tier) start every
+        deploy with an empty media folder while the database keeps its rows.
+        Only demo designs are restored; uploads from real users need object
+        storage.
+        """
+        sources = {title: image for _, title, image, _, _ in DESIGNS}
+        sources[PENDING_TITLE] = "hero-model.jpg"
+        restored = 0
+        demo_designs = Design.objects.filter(designer__email__endswith="@threadline.dev", title__in=list(sources))
+        for design in demo_designs:
+            name = design.image.name
+            if not name or design.image.storage.exists(name):
+                continue
+            with open(SEED_IMAGES / sources[design.title], "rb") as fh:
+                saved = design.image.storage.save(name, File(fh))
+            if saved != name:  # pragma: no cover - only if the name was taken meanwhile
+                Design.objects.filter(pk=design.pk).update(image=saved)
+            restored += 1
+        return restored
 
     def _seed(self, rng: random.Random, password: str) -> None:
         User.objects.create_superuser(email="staff@threadline.dev", password=password, full_name="Threadline Staff")
@@ -221,7 +248,7 @@ class Command(BaseCommand):
         # One design waiting for moderation, so the staff queue is not empty.
         pending = Design(
             designer=designers[2],
-            title="Lake Tana",
+            title=PENDING_TITLE,
             tags="lake,water,blue",
             description="Papyrus tankwa boats drifting on a still lake at dawn.",
         )

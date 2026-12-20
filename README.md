@@ -215,6 +215,39 @@ After `seed_demo`, every account below uses the password set in `SEED_PASSWORD` 
   Chapa's test mode shows test Telebirr, CBE Birr and card details on its checkout page.
 - Delivery is free from 3,000 ETB, otherwise 200 ETB (`FREE_SHIPPING_THRESHOLD`, `FLAT_SHIPPING_FEE`).
 
+## Deploying
+
+The API and database run on [Render](https://render.com) from [`render.yaml`](render.yaml); the Next.js site runs
+on [Vercel](https://vercel.com). Both have free plans.
+
+**1. API and database on Render**
+
+1. In Render choose **New → Blueprint** and pick this repository. It creates `threadline-api` (the backend Docker
+   image, in Frankfurt) and a `threadline-db` PostgreSQL database.
+2. When asked, set `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL` to your Vercel address (for example
+   `https://threadline.vercel.app`, no trailing slash) and choose a `SEED_PASSWORD` for the demo accounts.
+3. The first start runs migrations and seeds the demo catalogue. Check `https://<api>.onrender.com/api/health/`.
+
+**2. Frontend on Vercel**
+
+1. Import the repository with **Root Directory** `frontend`.
+2. Add the environment variable `NEXT_PUBLIC_API_URL=https://<api>.onrender.com` and redeploy. The value is
+   built into the site, so every change needs a new deployment.
+3. For preview deployments, also set `CORS_ALLOWED_ORIGIN_REGEXES` on Render, for example
+   `^https://threadline-[a-z0-9-]+\.vercel\.app$`.
+
+**Payments:** the blueprint sets `PAYMENTS_DEMO_MODE=true`, so the hosted demo offers the labelled simulated
+payment. Add `CHAPA_SECRET_KEY` and `CHAPA_WEBHOOK_SECRET` in Render to take real payments through Chapa; demo mode
+then switches itself off. Point Chapa's webhook at `https://<api>.onrender.com/api/v1/payments/chapa/webhook/`.
+
+**Free plan limits**
+
+- The API sleeps after 15 minutes without traffic, so the first request after that takes up to a minute.
+- Render's free PostgreSQL database expires after 30 days. For a longer-lived demo, use a paid plan or point
+  `DATABASE_URL` at another PostgreSQL host such as Neon.
+- There is no persistent disk. Demo images are restored on every start, but designs uploaded on the live site
+  disappear on the next restart; a real deployment should store uploads in S3 or Cloudflare R2.
+
 ## Testing and quality
 
 ```bash
@@ -247,7 +280,7 @@ different origins. A same-site deployment should move it to an `httpOnly` cookie
 
 ## Roadmap
 
-- Uploads to S3/R2 behind a CDN
+- Uploads to S3/R2 behind a CDN (needed for user uploads to survive restarts on Render)
 - Designer payouts to Telebirr or bank accounts with Chapa transfers
 - More languages (Afaan Oromo, Tigrinya) on the same i18n layer
 - Order confirmation emails sent from a background worker

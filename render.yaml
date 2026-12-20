@@ -1,0 +1,53 @@
+# Render Blueprint: the Django API and its PostgreSQL database.
+# The Next.js frontend is deployed separately on Vercel (see README → Deploying).
+#
+# In Render: New → Blueprint → pick this repository. You will be asked for the
+# values marked `sync: false`.
+
+services:
+  - type: web
+    name: threadline-api
+    runtime: docker
+    plan: free
+    region: frankfurt # closest Render region to Ethiopia
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: threadline-db
+          property: connectionString
+      # The Vercel site, e.g. https://threadline.vercel.app (no trailing slash).
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      # Password for the demo accounts created on first start.
+      - key: SEED_PASSWORD
+        sync: false
+      - key: SEED_DEMO_DATA
+        value: "true"
+      # The free plan has no persistent disk: Django serves the demo images
+      # itself and seed_demo restores them after every restart.
+      - key: SERVE_MEDIA
+        value: "true"
+      # Without a Chapa key, offer the labelled simulated payment. Add
+      # CHAPA_SECRET_KEY and CHAPA_WEBHOOK_SECRET in the dashboard to take
+      # real payments; the demo mode then switches itself off.
+      - key: PAYMENTS_DEMO_MODE
+        value: "true"
+      - key: GUNICORN_WORKERS
+        value: "2" # the free plan has 512 MB of memory
+
+databases:
+  - name: threadline-db
+    plan: free
+    region: frankfurt
+    databaseName: threadline
+    user: threadline

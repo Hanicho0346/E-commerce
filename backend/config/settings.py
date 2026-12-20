@@ -39,6 +39,9 @@ if not SECRET_KEY:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is false.")
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+# Render sets this to the service's public hostname (e.g. threadline-api.onrender.com).
+if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -63,6 +66,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "apps.common.middleware.RequestIDMiddleware",
+    # Before SecurityMiddleware, so the platform's probe is answered without
+    # host validation or the HTTPS redirect.
+    "apps.common.middleware.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -184,6 +190,9 @@ SPECTACULAR_SETTINGS = {
 
 # --- CORS / CSRF ----------------------------------------------------------
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
+# Optional regexes, e.g. for Vercel preview deployments:
+# ^https://threadline-[a-z0-9-]+-yourteam\.vercel\.app$
+CORS_ALLOWED_ORIGIN_REGEXES = env_list("CORS_ALLOWED_ORIGIN_REGEXES")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "http://localhost:3000")
 
 # --- Business rules -------------------------------------------------------
@@ -201,9 +210,12 @@ CHAPA_SECRET_KEY = os.getenv("CHAPA_SECRET_KEY", "")
 # The "secret hash" set in the Chapa dashboard; signs webhook deliveries.
 CHAPA_WEBHOOK_SECRET = os.getenv("CHAPA_WEBHOOK_SECRET", "")
 CHAPA_API_URL = os.getenv("CHAPA_API_URL", "https://api.chapa.co/v1").rstrip("/")
-# When no Chapa key is configured (local demo), a simulated payment endpoint
-# is enabled instead. It is never available when DEBUG is false.
-PAYMENTS_SIMULATED = DEBUG and not CHAPA_SECRET_KEY
+# When no Chapa key is configured, a clearly labelled simulated payment is
+# offered instead. With DEBUG off it must be switched on explicitly with
+# PAYMENTS_DEMO_MODE (for a hosted portfolio demo); it is never used once a
+# Chapa key is set.
+PAYMENTS_DEMO_MODE = env_bool("PAYMENTS_DEMO_MODE", False)
+PAYMENTS_SIMULATED = not CHAPA_SECRET_KEY and (DEBUG or PAYMENTS_DEMO_MODE)
 
 # --- Security hardening (production) --------------------------------------
 if not DEBUG:
