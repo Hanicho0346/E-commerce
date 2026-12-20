@@ -9,7 +9,8 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-threadline}
       POSTGRES_USER: ${POSTGRES_USER:-threadline}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      # Read from .env; Postgres refuses to initialise without it.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
