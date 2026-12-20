@@ -1,0 +1,58 @@
+import { defineMessages } from "../define";
+
+export default defineMessages({
+  en: {
+    drawer: {
+      label: "Shopping cart",
+      title: "Your cart ({count})",
+      close: "Close cart",
+      empty: "Your cart is empty.",
+      freeDeliveryRemaining: "Add {amount} more for free delivery.",
+      freeDeliveryUnlocked: "You've unlocked free delivery.",
+      decrease: "Decrease quantity of {title}",
+      increase: "Increase quantity of {title}",
+      remove: "Remove {title}",
+      subtotal: "Subtotal",
+      note: "Delivery and final prices are confirmed at checkout.",
+      checkout: "Checkout",
+      viewCart: "View full cart",
+    },
+    page: {
+      loading: "Loading your cart",
+      title: "Your cart",
+      emptyTitle: "Your cart is empty",
+      emptyDescription: "Find something you love from an Ethiopian designer.",
+      size: "Size {size}",
+      decrease: "Decrease quantity",
+      increase: "Increase quantity",
+      continue: "Continue to checkout",
+    },
+  },
+  am: {
+    drawer: {
+      label: "የግዢ ጋሪ",
+      title: "ጋሪዎ ({count})",
+      close: "ጋሪውን ይዝጉ",
+      empty: "ጋሪዎ ባዶ ነው።",
+      freeDeliveryRemaining: "ለነጻ ማድረስ {amount} ብቻ ይቀርዎታል።",
+      freeDeliveryUnlocked: "ነጻ ማድረስ አግኝተዋል።",
+      decrease: "ብዛት ይቀንሱ፦ {title}",
+      increase: "ብዛት ይጨምሩ፦ {title}",
+      remove: "ያስወግዱ፦ {title}",
+      subtotal: "ንዑስ ድምር",
+      note: "የማድረሻ ክፍያና የመጨረሻ ዋጋ በክፍያ ጊዜ ይረጋገጣሉ።",
+      checkout: "ወደ ክፍያ",
+      viewCart: "ሙሉ ጋሪውን ይመልከቱ",
+    },
+    page: {
+      loading: "ጋሪዎን በመጫን ላይ",
+      title: "ጋሪዎ",
+      emptyTitle: "ጋሪዎ ባዶ ነው",
+      emptyDescription: "ከኢትዮጵያውያን ዲዛይነሮች ሥራዎች የሚወዱትን ያግኙ።",
+      size: "መጠን {size}",
+      decrease: "ብዛት ይቀንሱ",
+      increase: "ብዛት ይጨምሩ",
+      continue: "ወደ ክፍያ ይቀጥሉ",
+    },
+  },
+});

@@ -1,0 +1,88 @@
+import { defineMessages } from "../define";
+
+export default defineMessages({
+  en: {
+    eyebrow: "Staff console",
+    title: "Operations",
+    stats: {
+      designsToReview: "Designs to review",
+      ordersToShip: "Orders to ship",
+      awaitingPayment: "Awaiting payment",
+      revenue: "Revenue (paid)",
+    },
+    tabs: {
+      moderation: "Design moderation",
+      orders: "Orders",
+    },
+    moderation: {
+      emptyTitle: "Queue is clear",
+      emptyDescription: "No designs are waiting for review.",
+      byline: "by {name} · {date}",
+      reasonPlaceholder: "Reason shown to the designer",
+      reasonLabel: "Rejection reason",
+      approve: "Approve",
+      reject: "Reject",
+      approved: "{title} approved",
+      rejected: "{title} rejected",
+      failed: "Action failed",
+    },
+    orders: {
+      all: "All",
+      emptyTitle: "No orders here",
+      columns: {
+        order: "Order",
+        customer: "Customer",
+        placed: "Placed",
+        total: "Total",
+        status: "Status",
+      },
+      markShipped: "Mark shipped",
+      markDelivered: "Mark delivered",
+      cancel: "Cancel",
+      updated: "{number} → {status}",
+      failed: "Update failed",
+    },
+  },
+  am: {
+    eyebrow: "የሠራተኞች መቆጣጠሪያ",
+    title: "ሥራ አመራር",
+    stats: {
+      designsToReview: "የሚገመገሙ ዲዛይኖች",
+      ordersToShip: "የሚላኩ ትዕዛዞች",
+      awaitingPayment: "ክፍያ የሚጠብቁ",
+      revenue: "ገቢ (የተከፈለ)",
+    },
+    tabs: {
+      moderation: "የዲዛይን ግምገማ",
+      orders: "ትዕዛዞች",
+    },
+    moderation: {
+      emptyTitle: "ወረፋው ባዶ ነው",
+      emptyDescription: "ግምገማ የሚጠብቅ ዲዛይን የለም።",
+      byline: "በ{name} · {date}",
+      reasonPlaceholder: "ለዲዛይነሩ የሚታይ ምክንያት",
+      reasonLabel: "ውድቅ የተደረገበት ምክንያት",
+      approve: "አጽድቅ",
+      reject: "ውድቅ አድርግ",
+      approved: "{title} ጸድቋል",
+      rejected: "{title} ውድቅ ተደርጓል",
+      failed: "እርምጃው አልተሳካም",
+    },
+    orders: {
+      all: "ሁሉም",
+      emptyTitle: "እዚህ ምንም ትዕዛዝ የለም",
+      columns: {
+        order: "ትዕዛዝ",
+        customer: "ደንበኛ",
+        placed: "የታዘዘበት ቀን",
+        total: "ጠቅላላ",
+        status: "ሁኔታ",
+      },
+      markShipped: "እንደተላከ ምልክት አድርግ",
+      markDelivered: "እንደደረሰ ምልክት አድርግ",
+      cancel: "ሰርዝ",
+      updated: "{number} → {status}",
+      failed: "ማዘመን አልተሳካም",
+    },
+  },
+});

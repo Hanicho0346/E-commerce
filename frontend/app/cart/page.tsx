@@ -1,119 +1,78 @@
 "use client";
 
-import { useCart } from "@/context/CartContext";
+import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
-import { Minus, Plus, X, ArrowLeft } from "lucide-react";
+import OrderSummary from "@/components/OrderSummary";
+import ProductImage from "@/components/ProductImage";
+import { EmptyState, PageLoader } from "@/components/states";
+import { MAX_QTY, useCart } from "@/context/CartContext";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import { estimateShipping } from "@/lib/shipping";
 
-const CartPage = () => {
-  const { items, removeItem, updateQuantity, subtotal } = useCart();
+export default function CartPage() {
+  const { items, hydrated, updateQuantity, removeItem, subtotal } = useCart();
+  const { t, money } = useI18n();
+  if (!hydrated) return <PageLoader label={t("cart.page.loading")} />;
 
-  // Shipping Logic
-  const shippingThreshold = 75;
-  const shippingCost = subtotal >= shippingThreshold ? 0 : 8;
-  const total = subtotal + shippingCost;
+  if (items.length === 0) {
+    return (
+      <div className="container mx-auto px-6 py-24">
+        <EmptyState
+          icon={ShoppingBag}
+          title={t("cart.page.emptyTitle")}
+          description={t("cart.page.emptyDescription")}
+          action={{ href: "/shop", label: t("common.actions.browse") }}
+        />
+      </div>
+    );
+  }
 
+  const shipping = estimateShipping(subtotal);
   return (
-    <div className="min-h-screen pt-20 md:pt-24">
-      <div className="container mx-auto px-4 py-12">
-        <Link 
-          href="/shop" 
-          className="text-sm flex items-center gap-2 hover:text-foreground transition-colors mb-8"
-        >
-          <ArrowLeft className="w-4 h-4" /> Continue Shopping
-        </Link>
-        
-        <h1 className="text-4xl font-bold mb-12">Your Bag</h1>
-
-        {items.length === 0 ? (
-          <div className="text-center py-20">
-            <p className="text-2xl text-muted-foreground mb-6">Your bag is empty</p>
-            <Link href="/shop" className="bg-primary text-primary-foreground px-8 py-3 rounded-md inline-block">
-              Shop Now
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-            {/* Items List */}
-            <div className="lg:col-span-2 space-y-8">
-              {items.map((item) => (
-                <div key={`${item.product.id}-${item.size}`} className="flex gap-6 border-b border-border pb-8">
-                  <Link href={`/product/${item.product.id}`} className="relative w-28 h-36 bg-muted shrink-0">
-                    <Image
-                      src={item.product.image}
-                      alt={item.product.name}
-                      fill
-                      className="object-cover"
-                    />
-                  </Link>
-                  
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <h3 className="font-display text-xl">{item.product.name}</h3>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Size {item.size} · {item.product.color}
-                      </p>
-                    </div>
-                    
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center border border-border">
-                        <button 
-                          onClick={() => updateQuantity(item.product.id, item.size, item.quantity - 1)} 
-                          className="w-10 h-10 flex items-center justify-center hover:bg-muted transition-colors"
-                          disabled={item.quantity <= 1}
-                        >
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <span className="w-10 h-10 flex items-center justify-center text-sm font-medium border-x border-border">
-                          {item.quantity}
-                        </span>
-                        <button 
-                          onClick={() => updateQuantity(item.product.id, item.size, item.quantity + 1)} 
-                          className="w-10 h-10 flex items-center justify-center hover:bg-muted transition-colors"
-                        >
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
-                      <span className="font-display text-xl">${item.product.price * item.quantity}</span>
-                    </div>
+    <div className="container mx-auto px-6 py-12">
+      <h1 className="heading-lg mb-10">{t("cart.page.title")}</h1>
+      <div className="grid gap-12 lg:grid-cols-3">
+        <ul className="divide-y divide-border lg:col-span-2">
+          {items.map((item) => (
+            <li key={`${item.productId}-${item.variantId}`} className="flex gap-5 py-6 first:pt-0">
+              <Link href={`/product/${item.slug}`}>
+                <ProductImage src={item.image} alt={item.title} className="h-32 w-28 rounded-lg" sizes="112px" />
+              </Link>
+              <div className="flex flex-1 flex-col">
+                <div className="flex justify-between gap-4">
+                  <div>
+                    <Link href={`/product/${item.slug}`} className="font-medium hover:underline">{item.title}</Link>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.color} · {t("cart.page.size", { size: item.size })}</p>
                   </div>
-                  
-                  <button onClick={() => removeItem(item.product.id, item.size)} className="self-start">
-                    <X className="w-5 h-5 text-muted-foreground hover:text-foreground transition-colors" />
+                  <p className="font-medium">{money(Number(item.price) * item.quantity)}</p>
+                </div>
+                <div className="mt-auto flex items-center justify-between">
+                  <div className="flex items-center rounded-full border border-border">
+                    <button onClick={() => updateQuantity(item.variantId, item.productId, item.quantity - 1)} className="p-2" aria-label={t("cart.page.decrease")}>
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <span className="w-8 text-center">{item.quantity}</span>
+                    <button
+                      onClick={() => updateQuantity(item.variantId, item.productId, item.quantity + 1)}
+                      disabled={item.quantity >= MAX_QTY}
+                      className="p-2 disabled:opacity-30"
+                      aria-label={t("cart.page.increase")}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <button onClick={() => removeItem(item.variantId, item.productId)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-red-600">
+                    <Trash2 className="h-4 w-4" /> {t("common.actions.remove")}
                   </button>
                 </div>
-              ))}
-            </div>
-
-            {/* Summary */}
-            <div className="bg-card border border-border p-8 h-fit lg:sticky lg:top-28">
-              <h3 className="text-xl font-bold mb-6">Order Summary</h3>
-              <div className="space-y-4 mb-6">
-                <div className="flex justify-between">
-                  <span>Subtotal</span>
-                  <span>${subtotal}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Shipping</span>
-                  <span>{shippingCost === 0 ? "Free" : `$${shippingCost}`}</span>
-                </div>
-                <div className="border-t border-border pt-4 flex justify-between font-bold text-lg">
-                  <span>Total</span>
-                  <span>${total}</span>
-                </div>
               </div>
-              <Link href="/checkout" className="bg-primary text-primary-foreground block text-center w-full py-3 rounded-md mb-3 hover:opacity-90 transition-opacity">
-                Checkout
-              </Link>
-              <p className="text-xs text-center text-muted-foreground">
-                Free shipping on orders over ${shippingThreshold}
-              </p>
-            </div>
-          </div>
-        )}
+            </li>
+          ))}
+        </ul>
+        <OrderSummary subtotal={subtotal} shipping={shipping}>
+          <Link href="/checkout" className="btn-primary mt-6 w-full">{t("cart.page.continue")}</Link>
+        </OrderSummary>
       </div>
     </div>
   );
-};
-
-export default CartPage;
+}

@@ -1,0 +1,78 @@
+import { defineMessages } from "../define";
+
+export default defineMessages({
+  en: {
+    fields: {
+      email: "Email",
+      password: "Password",
+      fullName: "Full name",
+      studioName: "Studio name (public)",
+    },
+    validation: {
+      email: "Enter a valid email address.",
+      passwordRequired: "Enter your password.",
+      name: "Enter your name.",
+      passwordMin: "Use at least {min} characters.",
+      passwordNumeric: "Password can't be only numbers.",
+      studioName: "Choose a public studio name.",
+      studioNameMax: "Use at most {max} characters.",
+    },
+    login: {
+      title: "Welcome back",
+      subtitle: "Sign in to track orders, review purchases and manage your studio.",
+      welcome: "Welcome back, {name}",
+      wrongCredentials: "That email and password don't match an account.",
+      newHere: "New to Threadline?",
+      createAccount: "Create an account",
+    },
+    register: {
+      titleCustomer: "Create an account",
+      titleDesigner: "Open your studio",
+      subtitleCustomer: "Check out faster and keep track of your orders.",
+      subtitleDesigner: "Upload designs, set your royalty and get paid on every sale.",
+      accountType: "Account type",
+      customer: "I'm shopping",
+      designer: "I'm a designer",
+      submit: "Create account",
+      success: "Your account is ready.",
+      haveAccount: "Already have an account?",
+    },
+  },
+  am: {
+    fields: {
+      email: "ኢሜይል",
+      password: "የይለፍ ቃል",
+      fullName: "ሙሉ ስም",
+      studioName: "የስቱዲዮ ስም (ለሕዝብ የሚታይ)",
+    },
+    validation: {
+      email: "ትክክለኛ የኢሜይል አድራሻ ያስገቡ።",
+      passwordRequired: "የይለፍ ቃልዎን ያስገቡ።",
+      name: "ስምዎን ያስገቡ።",
+      passwordMin: "ቢያንስ {min} ቁምፊዎች ይጠቀሙ።",
+      passwordNumeric: "የይለፍ ቃሉ ቁጥሮች ብቻ መሆን የለበትም።",
+      studioName: "ለሕዝብ የሚታይ የስቱዲዮ ስም ይምረጡ።",
+      studioNameMax: "ከ{max} ቁምፊዎች መብለጥ የለበትም።",
+    },
+    login: {
+      title: "እንኳን በደህና ተመለሱ",
+      subtitle: "ትዕዛዞችዎን ለመከታተል፣ የገዟቸውን ለመገምገም እና ስቱዲዮዎን ለማስተዳደር ይግቡ።",
+      welcome: "እንኳን በደህና ተመለሱ፣ {name}",
+      wrongCredentials: "ኢሜይሉ ወይም የይለፍ ቃሉ ትክክል አይደለም።",
+      newHere: "Threadline ላይ አዲስ ነዎት?",
+      createAccount: "መለያ ይክፈቱ",
+    },
+    register: {
+      titleCustomer: "መለያ ይክፈቱ",
+      titleDesigner: "ስቱዲዮዎን ይክፈቱ",
+      subtitleCustomer: "በፍጥነት ይግዙ፤ ትዕዛዞችዎንም ይከታተሉ።",
+      subtitleDesigner: "ዲዛይኖችዎን ይጫኑ፣ ሮያሊቲዎን ይወስኑ፣ ከእያንዳንዱ ሽያጭም ገቢ ያግኙ።",
+      accountType: "የመለያ ዓይነት",
+      customer: "ገዢ ነኝ",
+      designer: "ዲዛይነር ነኝ",
+      submit: "መለያ ይክፈቱ",
+      success: "መለያዎ ዝግጁ ነው።",
+      haveAccount: "መለያ አለዎት?",
+    },
+  },
+});
