@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import type { Role } from "@/lib/types";
 import { EmptyState, PageLoader } from "./states";
 import { ShieldAlert } from "lucide-react";
@@ -13,6 +14,7 @@ import { ShieldAlert } from "lucide-react";
  */
 export default function RequireRole({ roles, children }: { roles?: Role[]; children: React.ReactNode }) {
   const { user, status } = useAuth();
+  const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -20,15 +22,15 @@ export default function RequireRole({ roles, children }: { roles?: Role[]; child
     if (status === "anonymous") router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [status, router, pathname]);
 
-  if (status !== "authenticated" || !user) return <PageLoader label="Checking your session" />;
+  if (status !== "authenticated" || !user) return <PageLoader label={t("dashboard.access.checking")} />;
   if (roles && !roles.includes(user.role)) {
     return (
       <div className="container mx-auto px-6 py-24">
         <EmptyState
           icon={ShieldAlert}
-          title="You don't have access to this page"
-          description="This area is for a different type of account."
-          action={{ href: "/", label: "Back to home" }}
+          title={t("dashboard.access.deniedTitle")}
+          description={t("dashboard.access.deniedDescription")}
+          action={{ href: "/", label: t("common.actions.goHome") }}
         />
       </div>
     );

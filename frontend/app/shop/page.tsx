@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import ProductCard from "@/components/productcard";
 import { EmptyState, ErrorState, PageLoader, ProductGridSkeleton, Spinner } from "@/components/states";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { type ProductFilters, useGarments, useProducts } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -18,12 +19,17 @@ const COLORS = [
   { name: "Lavender", hex: "#C3B1E1" },
 ];
 const SORTS = [
-  { value: "-created_at", label: "Newest" },
-  { value: "-units_sold", label: "Bestselling" },
-  { value: "price", label: "Price: low to high" },
-  { value: "-price", label: "Price: high to low" },
-  { value: "-avg_rating", label: "Top rated" },
-];
+  { value: "-created_at", label: "newest" },
+  { value: "-units_sold", label: "bestselling" },
+  { value: "price", label: "priceAsc" },
+  { value: "-price", label: "priceDesc" },
+  { value: "-avg_rating", label: "topRated" },
+] as const;
+// Max-price slider bounds in Birr. Garments retail for roughly 600–2,500 ETB;
+// the top of the range means "any price" and clears the filter.
+const PRICE_MIN = 500;
+const PRICE_MAX = 3000;
+const PRICE_STEP = 100;
 const FILTER_KEYS = ["search", "garment", "color", "size", "max_price", "ordering", "page", "designer"] as const;
 
 export default function ShopPage() {
@@ -39,6 +45,7 @@ function Shop() {
   const router = useRouter();
   const pathname = usePathname();
   const garments = useGarments();
+  const { t, money } = useI18n();
   const [showFilters, setShowFilters] = useState(false);
 
   // The URL is the single source of truth for filters, so results are shareable.
@@ -66,10 +73,10 @@ function Shop() {
 
   // Debounce search input into the URL.
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       if ((filters.search ?? "") !== searchText.trim()) update({ search: searchText.trim() || undefined });
     }, 350);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchText]);
 
@@ -82,31 +89,31 @@ function Shop() {
   return (
     <div className="container mx-auto px-6 pb-24">
       <section className="py-14 text-center">
-        <p className="label-text mb-3">The collection</p>
-        <h1 className="heading-lg">Shop independent designs</h1>
+        <p className="label-text mb-3">{t("shop.eyebrow")}</p>
+        <h1 className="heading-lg">{t("shop.title")}</h1>
       </section>
 
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <label className="relative w-full md:max-w-sm">
-          <span className="sr-only">Search designs</span>
+          <span className="sr-only">{t("shop.search.label")}</span>
           <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search designs, tags or artists"
+            placeholder={t("shop.search.placeholder")}
             className="input pl-11"
           />
         </label>
         <div className="flex items-center gap-3">
           <select
-            aria-label="Sort by"
+            aria-label={t("shop.sort.label")}
             value={filters.ordering ?? "-created_at"}
             onChange={(e) => update({ ordering: e.target.value })}
             className="input w-auto py-2.5"
           >
             {SORTS.map((s) => (
               <option key={s.value} value={s.value}>
-                {s.label}
+                {t(`shop.sort.${s.label}`)}
               </option>
             ))}
           </select>
@@ -115,7 +122,7 @@ function Shop() {
             className="flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm"
             aria-expanded={showFilters}
           >
-            <SlidersHorizontal className="h-4 w-4" /> Filters
+            <SlidersHorizontal className="h-4 w-4" /> {t("shop.filters.toggle")}
             {activeCount > 0 && (
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-[10px] text-background">
                 {activeCount}
@@ -126,9 +133,9 @@ function Shop() {
       </div>
 
       {showFilters && (
-        <section className="mb-8 grid gap-8 rounded-xl border border-border p-6 md:grid-cols-4" aria-label="Filters">
+        <section className="mb-8 grid gap-8 rounded-xl border border-border p-6 md:grid-cols-4" aria-label={t("shop.filters.label")}>
           <div>
-            <p className="label-text mb-3">Garment</p>
+            <p className="label-text mb-3">{t("shop.filters.garment")}</p>
             <div className="flex flex-wrap gap-2">
               {garments.data?.map((g) => (
                 <Chip key={g.slug} active={filters.garment === g.slug} onClick={() => update({ garment: filters.garment === g.slug ? undefined : g.slug })}>
@@ -138,7 +145,7 @@ function Shop() {
             </div>
           </div>
           <div>
-            <p className="label-text mb-3">Size in stock</p>
+            <p className="label-text mb-3">{t("shop.filters.size")}</p>
             <div className="flex flex-wrap gap-2">
               {SIZES.map((s) => (
                 <Chip key={s} active={filters.size === s} onClick={() => update({ size: filters.size === s ? undefined : s })}>
@@ -148,7 +155,7 @@ function Shop() {
             </div>
           </div>
           <div>
-            <p className="label-text mb-3">Colour</p>
+            <p className="label-text mb-3">{t("shop.filters.colour")}</p>
             <div className="flex flex-wrap gap-2.5">
               {COLORS.map((c) => (
                 <button
@@ -167,16 +174,18 @@ function Shop() {
             </div>
           </div>
           <div>
-            <p className="label-text mb-3">Max price: {filters.max_price ? `$${filters.max_price}` : "any"}</p>
+            <p className="label-text mb-3">
+              {t("shop.filters.maxPrice", { price: filters.max_price ? money(filters.max_price) : t("shop.filters.any") })}
+            </p>
             <input
               type="range"
-              min={20}
-              max={70}
-              step={5}
-              value={filters.max_price ?? 70}
-              onChange={(e) => update({ max_price: e.target.value === "70" ? undefined : e.target.value })}
+              min={PRICE_MIN}
+              max={PRICE_MAX}
+              step={PRICE_STEP}
+              value={filters.max_price ?? PRICE_MAX}
+              onChange={(e) => update({ max_price: Number(e.target.value) >= PRICE_MAX ? undefined : e.target.value })}
               className="w-full accent-foreground"
-              aria-label="Maximum price"
+              aria-label={t("shop.filters.maxPriceLabel")}
             />
           </div>
           {activeCount > 0 && (
@@ -185,7 +194,7 @@ function Shop() {
                 onClick={() => update({ garment: undefined, color: undefined, size: undefined, max_price: undefined })}
                 className="flex items-center gap-1 text-sm underline-offset-4 hover:underline"
               >
-                <X className="h-3.5 w-3.5" /> Clear filters
+                <X className="h-3.5 w-3.5" /> {t("shop.filters.clear")}
               </button>
             </div>
           )}
@@ -194,7 +203,7 @@ function Shop() {
 
       <div className="mb-6 flex h-5 items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
         {products.isFetching && <Spinner className="h-4 w-4" />}
-        {products.data && `${total} design${total === 1 ? "" : "s"}`}
+        {products.data && t("shop.count", { count: total })}
       </div>
 
       {products.isPending ? (
@@ -203,11 +212,11 @@ function Shop() {
         <ErrorState error={products.error} onRetry={() => products.refetch()} />
       ) : products.data.results.length === 0 ? (
         <EmptyState
-          title="No designs match"
-          description="Try removing a filter or searching for something broader."
+          title={t("shop.empty.title")}
+          description={t("shop.empty.description")}
           action={
             <button onClick={() => router.replace(pathname)} className="btn-outline-dark">
-              Reset everything
+              {t("shop.empty.reset")}
             </button>
           }
         />
@@ -219,23 +228,23 @@ function Shop() {
             ))}
           </div>
           {pages > 1 && (
-            <nav className="mt-12 flex items-center justify-center gap-2" aria-label="Pagination">
+            <nav className="mt-12 flex items-center justify-center gap-2" aria-label={t("shop.pagination.label")}>
               <button
                 disabled={page <= 1}
                 onClick={() => update({ page: String(page - 1) })}
                 className="rounded-full border border-border px-4 py-2 text-sm disabled:opacity-40"
               >
-                Previous
+                {t("shop.pagination.previous")}
               </button>
               <span className="px-3 text-sm text-muted-foreground">
-                Page {page} of {pages}
+                {t("shop.pagination.page", { page, pages })}
               </span>
               <button
                 disabled={page >= pages}
                 onClick={() => update({ page: String(page + 1) })}
                 className="rounded-full border border-border px-4 py-2 text-sm disabled:opacity-40"
               >
-                Next
+                {t("shop.pagination.next")}
               </button>
             </nav>
           )}

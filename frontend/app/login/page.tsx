@@ -3,21 +3,25 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { FieldError, PageLoader, Spinner } from "@/components/states";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { safeNext } from "@/lib/safe-redirect";
 import AuthShell from "@/components/AuthShell";
 
-const schema = z.object({
-  email: z.email("Enter a valid email address."),
-  password: z.string().min(1, "Enter your password."),
-});
-type Values = z.infer<typeof schema>;
+type T = ReturnType<typeof useI18n>["t"];
+
+const makeSchema = (t: T) =>
+  z.object({
+    email: z.email(t("auth.validation.email")),
+    password: z.string().min(1, t("auth.validation.passwordRequired")),
+  });
+type Values = z.infer<ReturnType<typeof makeSchema>>;
 
 export default function LoginPage() {
   return (
@@ -29,6 +33,8 @@ export default function LoginPage() {
 
 function LoginForm() {
   const { login } = useAuth();
+  const { t, errorText } = useI18n();
+  const schema = useMemo(() => makeSchema(t), [t]);
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
@@ -43,38 +49,41 @@ function LoginForm() {
     setServerError(null);
     try {
       const user = await login(values.email, values.password);
-      toast.success(`Welcome back, ${user.full_name.split(" ")[0]}`);
+      toast.success(t("auth.login.welcome", { name: user.full_name.split(" ")[0] }));
       const home = user.role === "designer" ? "/dashboard" : user.role === "staff" ? "/staff" : "/";
       router.replace(params.get("next") ? next : home);
     } catch (err) {
+      // Wrong email or password: simplejwt answers 401 with code "no_active_account".
       setServerError(
-        err instanceof ApiError && err.status === 401 ? "That email and password don't match an account." : (err as Error).message,
+        err instanceof ApiError && (err.code === "no_active_account" || err.status === 401)
+          ? t("auth.login.wrongCredentials")
+          : errorText(err),
       );
     }
   };
 
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to track orders, review purchases and manage your studio.">
+    <AuthShell title={t("auth.login.title")} subtitle={t("auth.login.subtitle")}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div>
-          <label htmlFor="email" className="field-label">Email</label>
+          <label htmlFor="email" className="field-label">{t("auth.fields.email")}</label>
           <input id="email" type="email" autoComplete="email" className="input" aria-invalid={!!errors.email} {...register("email")} />
           <FieldError message={errors.email?.message} />
         </div>
         <div>
-          <label htmlFor="password" className="field-label">Password</label>
+          <label htmlFor="password" className="field-label">{t("auth.fields.password")}</label>
           <input id="password" type="password" autoComplete="current-password" className="input" aria-invalid={!!errors.password} {...register("password")} />
           <FieldError message={errors.password?.message} />
         </div>
         {serverError && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{serverError}</p>}
         <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
-          {isSubmitting && <Spinner className="h-4 w-4" />} Sign in
+          {isSubmitting && <Spinner className="h-4 w-4" />} {t("common.actions.signIn")}
         </button>
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        New to Threadline?{" "}
+        {t("auth.login.newHere")}{" "}
         <Link href={`/register${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-foreground underline underline-offset-4">
-          Create an account
+          {t("auth.login.createAccount")}
         </Link>
       </p>
     </AuthShell>

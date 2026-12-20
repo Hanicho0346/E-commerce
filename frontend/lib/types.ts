@@ -132,14 +132,18 @@ export interface OrderItem {
   line_total: string;
 }
 
+/** Delivery address inside Ethiopia. */
 export interface Shipping {
   name: string;
   email: string;
+  phone: string;
+  region: string;
+  city: string;
+  subcity: string;
   line1: string;
   line2?: string;
-  city: string;
-  postal_code: string;
-  country: string;
+  /** Always "ET"; set by the API. */
+  country?: string;
 }
 
 export interface Order {
@@ -175,6 +179,6 @@ export interface StaffOverview {
 }
 
 export interface PaymentConfig {
-  mode: "stripe" | "simulated" | "disabled";
+  mode: "chapa" | "simulated" | "disabled";
   currency: string;
 }

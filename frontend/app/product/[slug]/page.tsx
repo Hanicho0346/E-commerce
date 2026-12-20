@@ -12,7 +12,7 @@ import StarRating from "@/components/StarRating";
 import { EmptyState, ErrorState, Skeleton } from "@/components/states";
 import { MAX_QTY, useCart } from "@/context/CartContext";
 import { ApiError } from "@/lib/api";
-import { formatMoney } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useProduct, useRelated } from "@/lib/queries";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/shipping";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,7 @@ export default function ProductPage() {
   const product = useProduct(slug);
   const related = useRelated(slug);
   const { addItem, wishlist, toggleWishlist } = useCart();
+  const { t, money } = useI18n();
 
   const [color, setColor] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
@@ -62,7 +63,11 @@ export default function ProductPage() {
     return (
       <div className="container mx-auto px-6 py-24">
         {product.error instanceof ApiError && product.error.status === 404 ? (
-          <EmptyState title="This design isn't available" description="It may have been removed by the artist." action={{ href: "/shop", label: "Browse designs" }} />
+          <EmptyState
+            title={t("product.notFound.title")}
+            description={t("product.notFound.description")}
+            action={{ href: "/shop", label: t("common.actions.browse") }}
+          />
         ) : (
           <ErrorState error={product.error} onRetry={() => product.refetch()} />
         )}
@@ -75,7 +80,7 @@ export default function ProductPage() {
 
   const add = () => {
     if (!variant) {
-      toast.error("Choose a size first.");
+      toast.error(t("product.chooseSizeFirst"));
       return;
     }
     addItem(
@@ -91,29 +96,29 @@ export default function ProductPage() {
       },
       qty,
     );
-    toast.success(`Added ${p.design_title} to your cart`);
+    toast.success(t("product.added", { title: p.design_title }));
   };
 
   return (
     <div className="container mx-auto px-6 py-10">
-      <nav aria-label="Breadcrumb" className="mb-6 text-xs text-muted-foreground">
-        <Link href="/shop" className="hover:text-foreground">Shop</Link> /{" "}
+      <nav aria-label={t("product.breadcrumb.label")} className="mb-6 text-xs text-muted-foreground">
+        <Link href="/shop" className="hover:text-foreground">{t("product.breadcrumb.shop")}</Link> /{" "}
         <span className="text-foreground">{p.design_title}</span>
       </nav>
 
       <div className="grid gap-12 md:grid-cols-2">
-        <ProductImage src={p.image} alt={`${p.design_title} on a ${p.garment}`} priority sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[4/5] w-full rounded-2xl" />
+        <ProductImage src={p.image} alt={t("product.imageAlt", { title: p.design_title, garment: p.garment })} priority sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[4/5] w-full rounded-2xl" />
 
         <div>
           {p.designer && (
             <Link href={`/designers/${p.designer.slug}`} className="label-text hover:text-foreground">
-              by {p.designer.display_name}
+              {t("product.by", { name: p.designer.display_name })}
             </Link>
           )}
           <h1 className="mt-2 font-display text-4xl leading-tight">{p.design_title}</h1>
           <p className="mt-1 text-muted-foreground">{p.garment}</p>
           <div className="mt-4 flex items-center gap-4">
-            <span className="text-2xl font-medium">{formatMoney(p.price)}</span>
+            <span className="text-2xl font-medium">{money(p.price)}</span>
             {p.rating !== null && p.review_count > 0 && (
               <a href="#reviews" className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <StarRating value={p.rating} /> {p.rating.toFixed(1)} ({p.review_count})
@@ -124,7 +129,7 @@ export default function ProductPage() {
           <p className="mt-6 leading-relaxed text-muted-foreground">{p.description}</p>
 
           <fieldset className="mt-8">
-            <legend className="label-text mb-3">Colour: <span className="text-foreground">{activeColor}</span></legend>
+            <legend className="label-text mb-3">{t("product.colour")} <span className="text-foreground">{activeColor}</span></legend>
             <div className="flex flex-wrap gap-3">
               {colors.map((c) => (
                 <button
@@ -143,7 +148,7 @@ export default function ProductPage() {
           </fieldset>
 
           <fieldset className="mt-6">
-            <legend className="label-text mb-3">Size</legend>
+            <legend className="label-text mb-3">{t("product.size")}</legend>
             <div className="flex flex-wrap gap-2">
               {sizes.map((v) => (
                 <button
@@ -165,31 +170,31 @@ export default function ProductPage() {
               ))}
             </div>
             <p className="mt-2 h-4 text-xs text-muted-foreground" aria-live="polite">
-              {variant && variant.stock <= 5 ? `Only ${variant.stock} left in this size` : ""}
+              {variant && variant.stock <= 5 ? t("product.lowStock", { count: variant.stock }) : ""}
             </p>
           </fieldset>
 
           <div className="mt-6 flex gap-3">
             <div className="flex items-center rounded-full border border-border">
-              <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="p-3" aria-label="Decrease quantity">
+              <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="p-3" aria-label={t("product.decrease")}>
                 <Minus className="h-4 w-4" />
               </button>
               <span className="w-8 text-center" aria-live="polite">{qty}</span>
               <button
                 onClick={() => setQty((q) => Math.min(variant?.stock ?? MAX_QTY, MAX_QTY, q + 1))}
                 className="p-3"
-                aria-label="Increase quantity"
+                aria-label={t("product.increase")}
               >
                 <Plus className="h-4 w-4" />
               </button>
             </div>
             <button onClick={add} className="btn-primary flex-1">
-              {variant ? `Add to cart · ${formatMoney(Number(p.price) * qty)}` : "Select a size"}
+              {variant ? t("product.addToCart", { price: money(Number(p.price) * qty) }) : t("product.selectSize")}
             </button>
             <button
               onClick={() => toggleWishlist(p.slug)}
               className="flex h-12 w-12 items-center justify-center rounded-full border border-border"
-              aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
+              aria-label={wished ? t("product.removeFromWishlist") : t("product.saveToWishlist")}
               aria-pressed={wished}
             >
               <Heart className={cn("h-5 w-5", wished && "fill-foreground")} />
@@ -197,15 +202,15 @@ export default function ProductPage() {
           </div>
 
           <ul className="mt-8 space-y-2 border-t border-border pt-6 text-sm text-muted-foreground">
-            <li className="flex items-center gap-2"><Truck className="h-4 w-4" /> Free shipping on orders over {formatMoney(FREE_SHIPPING_THRESHOLD)}</li>
+            <li className="flex items-center gap-2"><Truck className="h-4 w-4" /> {t("product.freeDelivery", { amount: money(FREE_SHIPPING_THRESHOLD) })}</li>
             <li className="flex items-center gap-2"><Check className="h-4 w-4" /> {p.garment_detail.fabric}</li>
-            <li className="flex items-center gap-2"><Check className="h-4 w-4" /> Printed on demand, so nothing is wasted</li>
+            <li className="flex items-center gap-2"><Check className="h-4 w-4" /> {t("product.printedOnDemand")}</li>
           </ul>
           {p.tags.length > 0 && (
             <div className="mt-6 flex flex-wrap gap-2">
-              {p.tags.map((t) => (
-                <Link key={t} href={`/shop?search=${encodeURIComponent(t)}`} className="rounded-full bg-muted px-3 py-1 text-xs hover:bg-border">
-                  #{t}
+              {p.tags.map((tag) => (
+                <Link key={tag} href={`/shop?search=${encodeURIComponent(tag)}`} className="rounded-full bg-muted px-3 py-1 text-xs hover:bg-border">
+                  #{tag}
                 </Link>
               ))}
             </div>
@@ -217,7 +222,7 @@ export default function ProductPage() {
 
       {related.data && related.data.length > 0 && (
         <section className="mt-20">
-          <h2 className="heading-lg mb-8">You might also like</h2>
+          <h2 className="heading-lg mb-8">{t("product.related")}</h2>
           <div className="grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-4">
             {related.data.map((r) => <ProductCard key={r.id} product={r} />)}
           </div>

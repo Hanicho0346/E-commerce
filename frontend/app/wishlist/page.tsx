@@ -6,11 +6,13 @@ import ProductCard from "@/components/productcard";
 import { EmptyState, PageLoader, ProductGridSkeleton } from "@/components/states";
 import { useCart } from "@/context/CartContext";
 import { request } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { keys } from "@/lib/queries";
 import type { ProductDetail } from "@/lib/types";
 
 export default function WishlistPage() {
   const { wishlist, hydrated, toggleWishlist } = useCart();
+  const { t } = useI18n();
   const results = useQueries({
     queries: wishlist.map((slug) => ({
       queryKey: keys.product(slug),
@@ -26,9 +28,14 @@ export default function WishlistPage() {
 
   return (
     <div className="container mx-auto px-6 py-12">
-      <h1 className="heading-lg mb-8">Wishlist</h1>
+      <h1 className="heading-lg mb-8">{t("wishlist.title")}</h1>
       {wishlist.length === 0 ? (
-        <EmptyState icon={Heart} title="Nothing saved yet" description="Tap the heart on any design to keep it here." action={{ href: "/shop", label: "Browse designs" }} />
+        <EmptyState
+          icon={Heart}
+          title={t("wishlist.empty.title")}
+          description={t("wishlist.empty.description")}
+          action={{ href: "/shop", label: t("common.actions.browse") }}
+        />
       ) : loading ? (
         <ProductGridSkeleton count={wishlist.length} />
       ) : (
@@ -38,8 +45,8 @@ export default function WishlistPage() {
           </div>
           {missing.length > 0 && (
             <p className="mt-8 text-sm text-muted-foreground">
-              {missing.length} saved design(s) are no longer available.{" "}
-              <button onClick={() => missing.forEach(toggleWishlist)} className="underline">Remove them</button>
+              {t("wishlist.missing", { count: missing.length })}{" "}
+              <button onClick={() => missing.forEach(toggleWishlist)} className="underline">{t("wishlist.removeMissing")}</button>
             </p>
           )}
         </>

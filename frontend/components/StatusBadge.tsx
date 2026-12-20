@@ -1,3 +1,7 @@
+"use client";
+
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import type { MessageKey } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 
 const STYLES: Record<string, string> = {
@@ -12,6 +16,8 @@ const STYLES: Record<string, string> = {
 };
 
 export default function StatusBadge({ status, label }: { status: string; label?: string }) {
+  const { t } = useI18n();
+  const known = status in STYLES;
   return (
     <span
       className={cn(
@@ -19,7 +25,7 @@ export default function StatusBadge({ status, label }: { status: string; label?:
         STYLES[status] ?? "bg-muted text-foreground border-border",
       )}
     >
-      {label ?? status.replace("_", " ")}
+      {label ?? (known ? t(`common.status.${status}` as MessageKey) : status.replace("_", " "))}
     </span>
   );
 }

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,6 +25,7 @@ export default function ProductImage({
   priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const { t } = useI18n();
   return (
     <div className={cn("relative overflow-hidden bg-muted", className)}>
       {src && !failed ? (
@@ -39,7 +41,7 @@ export default function ProductImage({
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-          <ImageOff className="h-6 w-6" aria-label="Image unavailable" />
+          <ImageOff className="h-6 w-6" aria-label={t("product.imageUnavailable")} />
         </div>
       )}
     </div>

@@ -6,8 +6,10 @@ import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { ApiError } from "@/lib/api";
+import type { Lang } from "@/lib/i18n/config";
+import { I18nProvider } from "@/lib/i18n/I18nProvider";
 
-export default function Providers({ children }: { children: React.ReactNode }) {
+export default function Providers({ lang, children }: { lang: Lang; children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -24,6 +26,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   );
 
   return (
+    <I18nProvider initialLang={lang}>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <CartProvider>
@@ -32,5 +35,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         </CartProvider>
       </AuthProvider>
     </QueryClientProvider>
+    </I18nProvider>
   );
 }

@@ -9,7 +9,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   }, [error]);
   return (
     <div className="container mx-auto px-6 py-24">
-      <ErrorState error={new Error("An unexpected error occurred. Please try again.")} onRetry={reset} />
+      {/* Not the raw error: its message may be internal. ErrorState shows common.errors.generic. */}
+      <ErrorState error={null} onRetry={reset} />
     </div>
   );
 }

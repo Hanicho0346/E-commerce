@@ -159,11 +159,21 @@ export function useSimulatePayment() {
   });
 }
 
-export const createPaymentIntent = (orderId: string) =>
-  request<{ client_secret: string; payment_intent_id: string }>("/payments/intent/", {
-    method: "POST",
-    body: { order: orderId },
+/** Start (or resume) a Chapa checkout; the customer is then sent to `checkout_url`. */
+export const startChapaCheckout = (orderId: string) =>
+  request<{ checkout_url: string }>("/payments/checkout/", { method: "POST", body: { order: orderId } });
+
+/** After returning from Chapa: the API re-checks the payment and returns the order. */
+export function useVerifyPayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderId: string) => request<Order>("/payments/verify/", { method: "POST", body: { order: orderId } }),
+    onSuccess: (order) => {
+      qc.setQueryData(keys.order(order.id), order);
+      void qc.invalidateQueries({ queryKey: keys.orders });
+    },
   });
+}
 
 // --- Designer workspace ------------------------------------------------------
 

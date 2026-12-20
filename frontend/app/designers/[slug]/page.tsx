@@ -5,18 +5,20 @@ import { useParams } from "next/navigation";
 import ProductCard from "@/components/productcard";
 import { EmptyState, ErrorState, ProductGridSkeleton, Skeleton } from "@/components/states";
 import { ApiError } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useDesigner, useProducts } from "@/lib/queries";
 
 export default function DesignerPage() {
   const { slug } = useParams<{ slug: string }>();
   const designer = useDesigner(slug);
+  const { t } = useI18n();
   const products = useProducts({ designer: slug, ordering: "-units_sold", page_size: 24 });
 
   if (designer.isError) {
     return (
       <div className="container mx-auto px-6 py-24">
         {designer.error instanceof ApiError && designer.error.status === 404 ? (
-          <EmptyState title="Designer not found" action={{ href: "/designers", label: "All designers" }} />
+          <EmptyState title={t("designers.notFound")} action={{ href: "/designers", label: t("designers.all") }} />
         ) : (
           <ErrorState error={designer.error} onRetry={() => designer.refetch()} />
         )}
@@ -50,7 +52,7 @@ export default function DesignerPage() {
       ) : products.isError ? (
         <ErrorState error={products.error} onRetry={() => products.refetch()} />
       ) : products.data.results.length === 0 ? (
-        <EmptyState title="No products on sale yet" />
+        <EmptyState title={t("designers.noProducts")} />
       ) : (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
           {products.data.results.map((p) => <ProductCard key={p.id} product={p} />)}
