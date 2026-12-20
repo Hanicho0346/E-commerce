@@ -1,13 +1,18 @@
 # Threadline
 
-**A print-on-demand marketplace where independent designers sell their artwork on apparel and earn a royalty on every sale.**
+**A print-on-demand marketplace for Ethiopia, where independent Ethiopian designers sell their artwork on apparel and earn a royalty in Birr on every sale.**
+
+Prices are in Ethiopian Birr (ETB), customers pay with Telebirr, CBE Birr, M-Pesa or a card through
+[Chapa](https://chapa.co), delivery addresses use Ethiopian regions and sub-cities, and the whole interface is
+available in **English and Amharic (አማርኛ)**.
 
 [![CI](https://github.com/Hanicho0346/E-commerce/actions/workflows/ci.yml/badge.svg)](https://github.com/Hanicho0346/E-commerce/actions/workflows/ci.yml)
 ![Django](https://img.shields.io/badge/Django-6-092E20?logo=django)
 ![DRF](https://img.shields.io/badge/DRF-3.16-a30000)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql&logoColor=white)
-![Stripe](https://img.shields.io/badge/Stripe-test%20mode-635BFF?logo=stripe&logoColor=white)
+![Chapa](https://img.shields.io/badge/Payments-Chapa%20(ETB)-7DC400)
+![i18n](https://img.shields.io/badge/UI-English%20%2B%20%E1%8A%A0%E1%88%9B%E1%88%AD%E1%8A%9B-078930)
 
 ![Threadline home page](docs/screenshots/home.jpg)
 
@@ -15,7 +20,8 @@
 
 ## The problem
 
-Small artists can't afford to buy stock, run a shop and handle shipping just to find out whether a design sells.
+Small artists in Addis Ababa, Hawassa or Bahir Dar can't afford to buy stock, run a shop and handle delivery
+just to find out whether a design sells.
 Threadline lets them upload artwork, choose which garments it appears on and set their own royalty. The platform
 prints on demand, takes payment, manages stock of the blank garments and shows each designer exactly what they
 have earned.
@@ -24,7 +30,7 @@ There are three kinds of user:
 
 | Role | What they can do |
 |------|------------------|
-| **Customer** | Browse and filter designs, choose colour and size, check out, pay with Stripe, track orders, review products they bought |
+| **Customer** | Browse and filter designs, choose colour and size, check out with an Ethiopian delivery address, pay with Telebirr, CBE Birr, M-Pesa or card via Chapa, track orders, review products they bought |
 | **Designer** | Upload artwork for review, put approved designs on garments, set royalties, list or unlist products, see sales and royalty analytics |
 | **Staff** | Approve or reject designs (rejected designs are pulled from sale automatically), move orders through fulfilment, see operations metrics |
 
@@ -53,10 +59,18 @@ These are the parts that go beyond a basic CRUD app:
 - **Prices are never trusted from the client.** A product's price is always `garment.base_price + royalty`,
   calculated on the server. Money is stored as `Decimal`, never as a float. Order lines keep a snapshot of the
   price, royalty and title at checkout, so editing a product later never changes old orders.
-- **Stripe payments done properly.** PaymentIntents are created with an idempotency key. The webhook checks the
-  Stripe signature, records each event id so duplicate deliveries are ignored, compares the amount received with
-  the order total, and flags payments that arrive after an order was cancelled for a manual refund instead of
-  failing in a retry loop.
+- **Chapa payments that are never taken on trust.** The API starts a Chapa hosted checkout with a unique
+  transaction reference per attempt. The customer's return, Chapa's callback and the signed webhook (HMAC-SHA256)
+  all lead to the same step: the API asks Chapa's *verify* endpoint itself, and only marks the order paid when the
+  status is `success`, the currency is ETB and the amount equals the order total. Each reference is recorded so
+  duplicate notifications are ignored, and payments that arrive after an order was cancelled are flagged for a
+  manual refund instead of failing in a retry loop.
+- **Built for Ethiopia.** Delivery addresses are region (the 14 regional states and chartered cities), city,
+  sub-city/woreda and a landmark, with no postal code. Phone numbers are validated as Ethiopian mobile numbers
+  (`09…`/`07…`, stored as `+251…`) on both client and server. Royalties are set in Birr (50–1,500 ETB).
+- **English and Amharic.** A small typed i18n layer: the compiler rejects an Amharic catalogue with a missing or
+  extra key, messages support placeholders and plurals, and money and dates are formatted with the `en-ET` and
+  `am-ET` locales. The chosen language is kept in a cookie, so pages render on the server in that language.
 - **Design moderation.** Uploads are checked with Pillow (real format, minimum 400 px, size limit), so the file
   extension and content type aren't trusted. Uploading new artwork for a design sends it back for review.
 - **Verified-purchase reviews.** Only customers with a paid order for a product can review it, once each. This is
@@ -71,11 +85,12 @@ These are the parts that go beyond a basic CRUD app:
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI["Next.js 16 app<br/>React Query · zod · Stripe Elements"]
+    UI["Next.js 16 app (English + Amharic)<br/>React Query · zod"]
   end
   UI -- "JWT (REST /api/v1)" --> API
-  UI -- "card details (never touch our server)" --> Stripe[(Stripe)]
-  Stripe -- "signed webhook" --> API
+  UI -- "redirect to hosted checkout" --> Chapa[(Chapa<br/>Telebirr · CBE Birr · M-Pesa · cards)]
+  Chapa -- "callback + signed webhook" --> API
+  API -- "verify transaction" --> Chapa
   subgraph Backend
     API["Django 6 + DRF<br/>accounts · catalog · orders · payments"]
     API --> DB[(PostgreSQL)]
@@ -88,17 +103,17 @@ flowchart LR
 backend/
   config/                 settings (12-factor, env-driven), URLs, WSGI
   apps/
-    common/               error envelope, request-ID logging, permissions, health check
+    common/               error envelope, request-ID logging, permissions, health check, Ethiopian regions/phones
     accounts/             email-based User with roles, DesignerProfile, JWT auth
     catalog/              Garment, GarmentVariant (stock), Design (moderation), Product, Review
     orders/               Order, OrderItem, services.py (checkout/state machine), stats.py
-    payments/             Stripe PaymentIntents, signed and idempotent webhook, simulated mode
+    payments/             Chapa checkout, verification, signed and idempotent webhook, simulated mode
   tests/                  pytest suite (auth, catalogue, orders, payments, reviews)
 frontend/
   app/                    App Router pages (shop, product, checkout, orders, dashboard, staff, …)
   components/             UI building blocks with loading, empty and error states
   context/                AuthContext (JWT session), CartContext (guest cart in localStorage)
-  lib/                    typed API client with token refresh, React Query hooks, types
+  lib/                    typed API client with token refresh, React Query hooks, types, i18n (en + am)
   tests/                  Vitest + Testing Library
 ```
 
@@ -134,8 +149,10 @@ Interactive OpenAPI docs are at **`/api/docs/`** (Swagger) and **`/api/redoc/`**
 | POST | `/api/v1/products/{slug}/reviews/` | verified buyer | Add a review |
 | POST | `/api/v1/orders/` | customer | Checkout: validates and reserves stock, creates an unpaid order |
 | POST | `/api/v1/orders/{id}/cancel/` | owner | Cancel an unpaid order and release its stock |
-| POST | `/api/v1/payments/intent/` | owner | Create a Stripe PaymentIntent |
-| POST | `/api/v1/payments/webhook/` | Stripe | Signed and idempotent event handling |
+| POST | `/api/v1/payments/checkout/` | owner | Start a Chapa checkout; returns the hosted `checkout_url` |
+| POST | `/api/v1/payments/verify/` | owner | Re-check the payment with Chapa after the customer returns |
+| GET | `/api/v1/payments/chapa/callback/?trx_ref=` | Chapa | Callback; verified with Chapa before use |
+| POST | `/api/v1/payments/chapa/webhook/` | Chapa | Signed and idempotent event handling |
 | CRUD | `/api/v1/designer/designs/` · `designer/products/` | designer | Studio management |
 | GET | `/api/v1/designer/stats/` | designer | Sales and royalty analytics |
 | POST | `/api/v1/staff/designs/{id}/approve/` · `reject/` | staff | Moderation |
@@ -185,21 +202,24 @@ After `seed_demo`, every account below uses the password set in `SEED_PASSWORD` 
 | Email | Role |
 |---|---|
 | `customer@threadline.dev` | Customer with order history |
-| `amara@threadline.dev`, `lukas@threadline.dev`, `mei@threadline.dev` | Designers with sales data |
+| `selam@threadline.dev`, `dawit@threadline.dev`, `meron@threadline.dev` | Designers with sales data |
 | `staff@threadline.dev` | Staff (also a Django superuser) |
 
 ### Payments
 
-- **No Stripe keys + `DJANGO_DEBUG=true`:** the checkout shows a clearly labelled *simulated* payment. This mode is
+- **No Chapa key + `DJANGO_DEBUG=true`:** the checkout shows a clearly labelled *simulated* payment. This mode is
   turned off automatically when `DEBUG` is false.
-- **Stripe test mode:** set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`,
-  then run `stripe listen --forward-to localhost:8000/api/v1/payments/webhook/`. Pay with `4242 4242 4242 4242`.
+- **Chapa test mode:** create an account at [dashboard.chapa.co](https://dashboard.chapa.co), then set
+  `CHAPA_SECRET_KEY` (a `CHASECK_TEST-…` key) and `CHAPA_WEBHOOK_SECRET`, and point the dashboard's webhook at
+  `https://<your-api>/api/v1/payments/chapa/webhook/`. `FRONTEND_URL` is where Chapa sends the customer back.
+  Chapa's test mode shows test Telebirr, CBE Birr and card details on its checkout page.
+- Delivery is free from 3,000 ETB, otherwise 200 ETB (`FREE_SHIPPING_THRESHOLD`, `FLAT_SHIPPING_FEE`).
 
 ## Testing and quality
 
 ```bash
 cd backend  && pytest --cov        # API, business rules, webhooks, permissions
-cd frontend && npm test            # API client (token refresh, errors), cart logic, redirect safety
+cd frontend && npm test            # API client, cart logic, redirect safety, Birr formatting, phones, translations
 cd frontend && npm run lint && npm run typecheck
 ```
 
@@ -228,7 +248,8 @@ different origins. A same-site deployment should move it to an `httpOnly` cookie
 ## Roadmap
 
 - Uploads to S3/R2 behind a CDN
-- Designer payout reports with Stripe Connect
+- Designer payouts to Telebirr or bank accounts with Chapa transfers
+- More languages (Afaan Oromo, Tigrinya) on the same i18n layer
 - Order confirmation emails sent from a background worker
 - Live mock-up preview of a design on each garment colour
 
